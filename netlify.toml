@@ -1,0 +1,22 @@
+[build]
+  command = "npm run build"
+  publish = "public"
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+
+[[redirects]]
+  from = "/view"
+  to = "/view.html"
+  status = 200
+
+[[redirects]]
+  from = "/gift-card"
+  to = "/gift-card.html"
+  status = 200
+
+[[redirects]]
+  from = "/create"
+  to = "/index.html"
+  status = 200

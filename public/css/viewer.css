@@ -1,0 +1,391 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #06030d;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  color: #ffffff;
+  touch-action: none;
+  user-select: none;
+}
+
+#scene-canvas, #fx-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#fx-canvas {
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Splash Screen (00:00 in video) */
+.splash-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: radial-gradient(circle at 50% 35%, #230c3a 0%, #0d051a 60%, #05020a 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 28px;
+  text-align: center;
+  transition: opacity 0.6s ease, visibility 0.6s ease;
+}
+
+.splash-screen.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.rotate-icon-wrap {
+  width: 92px;
+  height: 92px;
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: gentleRock 2.6s ease-in-out infinite;
+}
+
+@keyframes gentleRock {
+  0%, 100% { transform: rotate(-10deg) scale(1); }
+  50% { transform: rotate(8deg) scale(1.06); }
+}
+
+.splash-title {
+  font-size: 28px;
+  font-weight: 700;
+  color: #f8fafc;
+  margin-bottom: 8px;
+  letter-spacing: -0.3px;
+}
+
+.splash-sub {
+  font-size: 14px;
+  color: #c4b5fd;
+  opacity: 0.78;
+  margin-bottom: 30px;
+}
+
+.start-btn {
+  border: none;
+  padding: 15px 38px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #ffffff;
+  cursor: pointer;
+  background: linear-gradient(90deg, #ff3ea5, #d946ef, #8b5cf6);
+  box-shadow: 0 8px 32px rgba(236, 72, 153, 0.52), 0 0 24px rgba(168, 85, 247, 0.45);
+  transition: transform 0.2s, box-shadow 0.2s;
+  font-family: inherit;
+}
+
+.start-btn:hover {
+  transform: translateY(-2px) scale(1.03);
+  box-shadow: 0 12px 40px rgba(236, 72, 153, 0.7);
+}
+
+/* Visitor Password Gate */
+.lock-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: radial-gradient(circle at 50% 35%, #230c3a 0%, #070312 75%);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.lock-screen.visible { display: flex; }
+
+.lock-card {
+  width: 100%;
+  max-width: 380px;
+  background: rgba(20, 12, 34, 0.9);
+  border: 1.5px solid rgba(236, 72, 153, 0.45);
+  border-radius: 22px;
+  padding: 28px 24px;
+  text-align: center;
+  box-shadow: 0 0 40px rgba(217, 70, 239, 0.25);
+}
+
+.lock-input {
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(236, 72, 153, 0.35);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font-size: 15px;
+  text-align: center;
+  outline: none;
+  margin: 14px 0 10px;
+  font-family: inherit;
+}
+
+.lock-error {
+  color: #fda4af;
+  font-size: 12px;
+  min-height: 18px;
+  margin-bottom: 10px;
+}
+
+/* HUD Overlays matching video */
+.hud-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+.hud-layer.visible {
+  opacity: 1;
+}
+
+.music-pill {
+  position: fixed;
+  top: 18px;
+  right: 18px;
+  pointer-events: auto;
+  border: none;
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  color: #ffffff;
+  background: linear-gradient(90deg, #db2777, #9333ea);
+  box-shadow: 0 4px 18px rgba(192, 38, 211, 0.45);
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.open-letter-pill {
+  position: fixed;
+  bottom: 20px;
+  left: 18px;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 999px;
+  padding: 10px 18px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: #f8fafc;
+  background: rgba(15, 10, 26, 0.88);
+  border: 1px solid rgba(236, 72, 153, 0.45);
+  box-shadow: 0 4px 20px rgba(236, 72, 153, 0.25);
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.2s, border-color 0.2s;
+}
+
+.open-letter-pill:hover {
+  transform: translateY(-1px);
+  border-color: #f472b6;
+}
+
+.brand-watermark {
+  position: fixed;
+  bottom: 24px;
+  right: 18px;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.48);
+  letter-spacing: 0.3px;
+}
+
+/* Sequence / Countdown Center Banner (used for Countdown/New Year/Birthday modes) */
+.center-banner {
+  position: fixed;
+  top: 14%;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  z-index: 8;
+  pointer-events: none;
+  width: 90%;
+  max-width: 680px;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+.center-banner.visible { opacity: 1; }
+
+.center-banner-title {
+  font-size: clamp(24px, 5vw, 48px);
+  font-weight: 800;
+  line-height: 1.25;
+  text-shadow: 0 0 18px rgba(236, 72, 153, 0.85), 0 0 36px rgba(139, 92, 246, 0.65);
+  white-space: pre-line;
+}
+
+/* Letter Modal (00:27-00:32 in video) */
+.letter-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: rgba(5, 2, 12, 0.78);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.letter-modal-backdrop.open {
+  display: flex;
+  animation: fadeInModal 0.25s ease;
+}
+
+@keyframes fadeInModal {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.letter-card {
+  width: 100%;
+  max-width: 440px;
+  border-radius: 20px;
+  padding: 2px;
+  background: linear-gradient(135deg, #f43f5e, #ec4899, #8b5cf6);
+  box-shadow: 0 0 42px rgba(236, 72, 153, 0.45), 0 20px 60px rgba(0, 0, 0, 0.8);
+}
+
+.letter-inner {
+  background: linear-gradient(180deg, rgba(22, 14, 34, 0.96), rgba(14, 9, 22, 0.98));
+  border-radius: 18px;
+  padding: 22px 22px 20px;
+}
+
+.letter-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.letter-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.letter-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(236, 72, 153, 0.35);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f8fafc;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.letter-body {
+  min-height: 150px;
+  max-height: 45vh;
+  overflow-y: auto;
+  font-size: 15px;
+  line-height: 1.85;
+  color: #e2e8f0;
+  white-space: pre-wrap;
+  margin-bottom: 16px;
+}
+
+.typing-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  background: #f472b6;
+  vertical-align: text-bottom;
+  margin-left: 2px;
+  animation: blinkCursor 0.8s steps(1) infinite;
+}
+
+@keyframes blinkCursor {
+  50% { opacity: 0; }
+}
+
+.letter-sign {
+  font-size: 15px;
+  font-weight: 600;
+  color: #f9a8d4;
+  margin-bottom: 18px;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+.letter-sign.visible { opacity: 1; }
+
+.letter-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.letter-btn {
+  border-radius: 10px;
+  padding: 9px 16px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  cursor: pointer;
+  font-family: inherit;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.07);
+  color: #f8fafc;
+  transition: all 0.2s;
+}
+
+.letter-btn.send-love {
+  background: linear-gradient(90deg, rgba(236, 72, 153, 0.22), rgba(139, 92, 246, 0.25));
+  border-color: rgba(236, 72, 153, 0.45);
+}
+
+.letter-btn:hover {
+  transform: translateY(-1px);
+  border-color: #f472b6;
+}
+
+/* Floating Love Burst */
+.floating-heart-burst {
+  position: fixed;
+  z-index: 60;
+  pointer-events: none;
+  font-size: 26px;
+  animation: floatUpHeart 1.8s ease-out forwards;
+}
+
+@keyframes floatUpHeart {
+  0% { transform: translateY(0) scale(0.6); opacity: 1; }
+  100% { transform: translateY(-240px) scale(1.4); opacity: 0; }
+}
+
+#yt-player-wrap {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  opacity: 0.001;
+  pointer-events: none;
+  left: -9999px;
+}

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Experience</title>
+  <link rel="stylesheet" href="/css/viewer.css" />
+</head>
+<body>
+  <canvas id="scene-canvas"></canvas>
+  <canvas id="fx-canvas"></canvas>
+
+  <!-- Visitor Password Lock Screen -->
+  <div class="lock-screen" id="lock-screen">
+    <div class="lock-card">
+      <div style="font-size:38px;margin-bottom:8px;">🔒</div>
+      <h2 style="font-size:20px;margin-bottom:6px;">Private Surprise</h2>
+      <p id="lock-hint" style="font-size:12px;color:#c4b5fd;min-height:16px;"></p>
+      <input type="password" id="lock-input" class="lock-input" placeholder="Enter unlock password" onkeydown="if(event.key==='Enter')submitUnlock()" />
+      <div class="lock-error" id="lock-error"></div>
+      <button type="button" class="start-btn" style="width:100%;padding:12px;" onclick="submitUnlock()">🔓 Unlock Experience</button>
+      <div id="lock-brand" style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:14px;"></div>
+    </div>
+  </div>
+
+  <!-- Splash Screen (00:00 in video) -->
+  <div class="splash-screen" id="splash-screen">
+    <div class="rotate-icon-wrap">
+      <svg width="78" height="78" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="27" y="16" width="26" height="46" rx="5" stroke="#e9d5ff" stroke-width="2.6" transform="rotate(-12 40 39)"/>
+        <circle cx="42" cy="54" r="2" fill="#e9d5ff"/>
+        <path d="M16 32C16 20 25 12 37 12" stroke="#d946ef" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M13 28L16 34L21 29" stroke="#d946ef" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M64 48C64 60 55 68 43 68" stroke="#ec4899" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M67 52L64 46L59 51" stroke="#ec4899" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <h1 class="splash-title" id="splash-title">Rotate Your Phone</h1>
+    <p class="splash-sub" id="splash-sub">For The Best Experience</p>
+    <button type="button" class="start-btn" id="start-btn" onclick="startExperience()">✨ START EXPERIENCE</button>
+  </div>
+
+  <!-- Center Banner for Sequence/Countdown/New Year -->
+  <div class="center-banner" id="center-banner">
+    <div class="center-banner-title" id="center-banner-title"></div>
+  </div>
+
+  <!-- HUD Layer (matches video layout) -->
+  <div class="hud-layer" id="hud-layer">
+    <button type="button" class="music-pill" id="music-btn" onclick="toggleMusic()">🎵 MUSIC ON</button>
+    <button type="button" class="open-letter-pill" onclick="openLetterModal()">💌 OPEN LETTER</button>
+    <div class="brand-watermark" id="brand-watermark">Developed by LoveCraft</div>
+  </div>
+
+  <!-- Love Letter Typewriter Modal (00:27-00:32) -->
+  <div class="letter-modal-backdrop" id="letter-modal" onclick="if(event.target===this)closeLetterModal()">
+    <div class="letter-card">
+      <div class="letter-inner">
+        <div class="letter-header">
+          <div class="letter-title">A Letter For You 💛</div>
+          <button type="button" class="letter-close" onclick="closeLetterModal()">✕</button>
+        </div>
+        <div class="letter-body" id="letter-body"></div>
+        <div class="letter-sign" id="letter-sign">With Love 💕</div>
+        <div class="letter-actions">
+          <button type="button" class="letter-btn" onclick="replayLetter()">↻ REPLAY</button>
+          <button type="button" class="letter-btn send-love" onclick="triggerSendLove()">💌 SEND LOVE</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="yt-player-wrap"><div id="yt-player-holder"></div></div>
+
+  <script type="module" src="/js/viewer.js"></script>
+</body>
+</html>

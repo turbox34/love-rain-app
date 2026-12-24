@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Create Animation</title>
+  <script>
+    if (new URLSearchParams(window.location.search).has('uuid')) {
+      window.location.replace('/view' + window.location.search);
+    }
+  </script>
+  <link rel="stylesheet" href="/css/admin.css" />
+</head>
+<body>
+  <div class="top-bar">
+    <div class="brand-pill" id="brand-pill">✨ LoveCraft Studio</div>
+    <div class="top-actions">
+      <button type="button" class="top-btn" onclick="openHistoryModal()">📂 History</button>
+      <button type="button" class="top-btn" onclick="openSettingsModal()">⚙️ Settings</button>
+    </div>
+  </div>
+
+  <div class="form-container">
+    <div class="form-header">
+      <h1 class="form-title" id="site-title">✨ Create Animation</h1>
+      <div class="form-subtitle" id="anim-count-subtitle">5 animation types available</div>
+    </div>
+
+    <div class="form-body">
+      <form id="animForm" onsubmit="return false;">
+        <div class="form-section">
+          <div class="form-section-title">🎬 Animation Type</div>
+          <div class="form-group">
+            <select name="anim_type" id="anim-type" class="form-select" onchange="updateFormFields()"></select>
+            <div class="type-info-card" id="type-description"></div>
+            <div class="field-badges" id="field-badges"></div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">📋 Basic Information</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">👤 Customer Name</label>
+              <input type="text" name="customer_name" id="customer-name" class="form-input" placeholder="e.g. Ayesha & Rafi" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label">🔢 Order ID</label>
+              <input type="text" name="order_id" id="order-id" class="form-input" placeholder="e.g. 12345" required />
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">🎨 Animation Content</div>
+
+          <div class="form-group" id="field-text">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <label class="form-label" style="margin:0;">📝 Text (Comma separated)</label>
+              <button type="button" class="seq-btn" onclick="animAppendDefaultText()" style="padding:3px 8px; font-size:11px;">➕ Load Defaults</button>
+            </div>
+            <textarea name="text" id="text-input" class="form-textarea" placeholder="I Love You, Forever Yours, Be Mine"></textarea>
+            <span class="form-hint">শুরুতে <strong>+</strong> দিলে ডিফল্ট লেখার সাথে নতুন লেখা যোগ হবে (যেমন: <code>+, Happy Birthday</code>)।</span>
+          </div>
+
+          <div class="form-group" id="field-sequence">
+            <label class="form-label">🎬 Sequence Text</label>
+            <div class="seq-toolbar">
+              <button type="button" class="seq-btn" onclick="insertSequenceHelper('scene')">➕ নতুন Scene</button>
+              <button type="button" class="seq-btn" onclick="insertSequenceHelper('line')">↵ নতুন Line</button>
+              <span class="seq-count" id="seq-scene-count">0 Scene</span>
+            </div>
+            <textarea name="sequence" id="sequence-input" class="form-textarea" placeholder="Scene 1 | Scene 2 | Scene 3" oninput="updateSceneCount()"></textarea>
+            <span class="form-hint"><strong>➕ নতুন Scene</strong> = নতুন দৃশ্য, <strong>↵ নতুন Line</strong> = একই দৃশ্যে নতুন লাইন।</span>
+          </div>
+
+          <div class="form-group" id="field-letter_text">
+            <label class="form-label">💌 Love Letter</label>
+            <div class="seq-toolbar">
+              <button type="button" class="seq-btn" onclick="insertNewLine('letter-text-input')">↵ নতুন Line</button>
+              <button type="button" class="seq-btn" onclick="animAppendDefaultLetter()">➕ Load Default Letter</button>
+            </div>
+            <textarea name="letter_text" id="letter-text-input" class="form-textarea large" placeholder="প্রিয়,&#10;&#10;তোমাকে নিয়ে লিখতে গেলে শব্দ যেন কম পড়ে যায়..."></textarea>
+            <span class="form-hint">খালি রাখলে ডিফল্ট চিঠি দেখাবে। শুরুতে <strong>+</strong> দিলে ডিফল্ট চিঠির নিচে আপনার নতুন লেখা যুক্ত হবে।</span>
+          </div>
+
+          <div class="form-group" id="field-matrix_word">
+            <label class="form-label">🔤 Matrix Rain Word</label>
+            <input type="text" name="matrix_word" id="matrix-word-input" class="form-input" placeholder="HAPPYBIRTHDAY" style="font-family:monospace;letter-spacing:2px;" oninput="this.value=this.value.toUpperCase()" />
+            <span class="form-hint">Matrix rain-এ fall করবে। যেমন: <strong>BIRTHDAY</strong>, <strong>ILOVEYOU</strong></span>
+          </div>
+
+          <div class="form-group" id="field-images">
+            <label class="form-label">🖼️ Upload Images</label>
+            <input type="file" id="images-input" class="form-input" accept="image/*" multiple onchange="previewSelectedImages(this, 'images-preview')" />
+            <div id="images-preview" class="image-preview-grid"></div>
+          </div>
+
+          <div class="form-group hidden" id="field-falling_image">
+            <label class="form-label">🍂 Falling Images</label>
+            <input type="file" id="falling-image-input" class="form-input" accept="image/*" multiple onchange="previewSelectedImages(this, 'falling-preview')" />
+            <div id="falling-preview" class="image-preview-grid"></div>
+            <span class="form-hint">Multiple square images upload করুন। Animation-এ randomly fall করবে।</span>
+          </div>
+
+          <div class="form-group" id="field-music">
+            <label class="form-label">🎵 YouTube Music</label>
+            <input type="text" name="music" id="music-input" class="form-input" placeholder="https://youtube.com/watch?v=..." />
+            <span class="form-hint">YouTube video, shorts বা youtu.be link support করে। খালি রাখলে বিল্ট-ইন মিউজিক বাজবে।</span>
+          </div>
+
+          <div class="form-group" id="field-heart_emoji">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <label class="form-label" style="margin:0;">❤️ Falling Emoji</label>
+              <button type="button" class="seq-btn" onclick="animAppendDefaultEmoji()" style="padding:3px 8px; font-size:11px;">➕ Load Defaults</button>
+            </div>
+            <input type="text" name="heart_emoji" id="heart-emoji-input" class="form-input" placeholder="❤️, 💖, 🧡, ❤️‍🔥" />
+            <span class="form-hint">শুরুতে <strong>+</strong> দিলে ডিফল্ট ইমোজির সাথে যোগ হবে (যেমন: <code>+, 🎂, 🎉</code>)।</span>
+          </div>
+
+          <div id="custom-fields-section" style="display:none;">
+            <div class="custom-section-divider"></div>
+            <div class="form-section">
+              <div class="form-section-title">⚙️ Custom Fields</div>
+              <div id="custom-fields-container"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">🎨 Visual Settings</div>
+          <div class="form-row">
+            <div class="form-group" id="field-color">
+              <label class="form-label">🎨 Theme Color</label>
+              <div class="color-row">
+                <input type="color" name="color" id="color-input" value="#ff4fa3" onchange="updateColorPreview()" />
+                <div class="color-preview" id="color-preview" style="background:#ff4fa3;color:#fff;">#FF4FA3</div>
+              </div>
+            </div>
+            <div class="form-group" id="field-speed">
+              <label class="form-label">⚡ Speed</label>
+              <select name="speed" id="speed-input" class="form-select">
+                <option value="slow">🐢 Slow</option>
+                <option value="normal" selected>🚶 Normal</option>
+                <option value="fast">🏃 Fast</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="qr-section">
+            <div class="qr-title">📱 QR Code Options</div>
+            <div class="qr-presets-wrap">
+              <div class="qr-presets-label">
+                🎨 Quick Color Select
+                <span id="qr-presets-count" class="qr-presets-count-badge">1 Color Selected</span>
+              </div>
+              <div class="qr-presets-grid">
+                <button type="button" class="qr-preset-pill active" data-color="#000000" onclick="setQRColorPreset(this)"><span class="qr-preset-dot" style="background:#000000;"></span>Obsidian Black</button>
+                <button type="button" class="qr-preset-pill" data-color="#333333" onclick="setQRColorPreset(this)"><span class="qr-preset-dot" style="background:#333333;"></span>Charcoal Slate</button>
+                <button type="button" class="qr-preset-pill" data-color="#d02c3c" onclick="setQRColorPreset(this)"><span class="qr-preset-dot" style="background:#d02c3c;"></span>Crimson Red</button>
+                <button type="button" class="qr-preset-pill" data-color="#6A1B2D" onclick="setQRColorPreset(this)"><span class="qr-preset-dot" style="background:#6A1B2D;"></span>Burgundy Red</button>
+                <button type="button" class="qr-preset-pill" data-color="#0e9e75" onclick="setQRColorPreset(this)"><span class="qr-preset-dot" style="background:#0e9e75;"></span>Royal Emerald</button>
+                <button type="button" class="qr-preset-pill" data-color="#c5ab7f" onclick="setQRColorPreset(this)"><span class="qr-preset-dot" style="background:#c5ab7f;"></span>Champagne Gold</button>
+                <button type="button" class="qr-preset-pill" data-color="#c6938d" onclick="setQRColorPreset(this)"><span class="qr-preset-dot" style="background:#c6938d;"></span>Rose Gold</button>
+                <button type="button" class="qr-preset-pill" data-color="#16679f" onclick="setQRColorPreset(this)"><span class="qr-preset-dot" style="background:#16679f;"></span>Royal Sapphire</button>
+                <button type="button" class="qr-preset-pill" data-color="#c2517a" onclick="setQRColorPreset(this)"><span class="qr-preset-dot" style="background:#c2517a;"></span>Raspberry Pink</button>
+                <button type="button" class="qr-preset-pill" data-color="#CE929F" onclick="setQRColorPreset(this)"><span class="qr-preset-dot" style="background:#CE929F;"></span>Blush Pink</button>
+                <button type="button" class="qr-preset-pill" data-color="#783f7f" onclick="setQRColorPreset(this)"><span class="qr-preset-dot" style="background:#783f7f;"></span>Royal Amethyst</button>
+                <button type="button" class="qr-preset-pill" data-color="#83878b" onclick="setQRColorPreset(this)"><span class="qr-preset-dot" style="background:#83878b;"></span>Titanium Grey</button>
+                <button type="button" class="qr-preset-pill" data-color="#bd9a46" onclick="setQRColorPreset(this)"><span class="qr-preset-dot" style="background:#bd9a46;"></span>Royal Gold</button>
+                <button type="button" class="qr-preset-pill" data-color="#d8467a" onclick="setQRColorPreset(this)"><span class="qr-preset-dot" style="background:#d8467a;"></span>Hot Pink</button>
+                <button type="button" class="qr-preset-pill" data-color="#04a8ae" onclick="setQRColorPreset(this)"><span class="qr-preset-dot" style="background:#04a8ae;"></span>Royal Turquoise</button>
+                <button type="button" class="qr-preset-pill" data-color="#805a41" onclick="setQRColorPreset(this)"><span class="qr-preset-dot" style="background:#805a41;"></span>Mocha Bronze</button>
+              </div>
+            </div>
+            <div class="qr-color-row">
+              <div id="qr-selected-preview" class="qr-selected-preview"></div>
+              <input type="color" name="qr_color" id="qr-color-input" value="#000000" class="qr-color-input" oninput="syncQRColorFromPicker(this.value)" />
+              <input type="text" id="qr-color-hex" class="form-input" value="#000000" placeholder="#000000" maxlength="7" style="width:100px;font-family:monospace;text-align:center;font-size:13px;padding:8px 10px;" oninput="syncQRColorFromHex(this.value)" />
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">🔒 Password Protection (Optional)</div>
+          <div class="form-group">
+            <label style="display:flex;align-items:center;gap:10px;cursor:pointer;padding:12px 16px;background:#292524;border:1.5px solid #3f3a36;border-radius:10px;transition:all 0.3s;" id="anim-pw-toggle-label">
+              <input type="checkbox" id="anim-pw-enable" name="anim_pw_enable" value="1" onchange="animConfigTogglePassword(this)" style="width:18px;height:18px;cursor:pointer;" />
+              <span style="font-size:13px;font-weight:600;color:#a8a29e;" id="anim-pw-toggle-text">🔓 Enable Password Lock</span>
+            </label>
+          </div>
+          <div id="anim-pw-fields" style="display:none;">
+            <div class="form-group">
+              <label class="form-label">🔑 Password</label>
+              <input type="text" name="anim_password" id="anim-pw-input" class="form-input" placeholder="Enter password (min 4 characters)" style="font-family:monospace;letter-spacing:1px;" />
+              <span class="form-hint">এই পাসওয়ার্ড ছাড়া কেউ অ্যানিমেশন দেখতে পারবে না।</span>
+            </div>
+            <div class="form-group">
+              <label class="form-label">💡 Password Hint (Optional)</label>
+              <input type="text" name="anim_password_hint" id="anim-pw-hint" class="form-input" placeholder="e.g. আমাদের প্রথম দেখার দিন" />
+              <span class="form-hint">ভিজিটরকে সাহায্য করতে একটি ইঙ্গিত দিন।</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">🔐 Authorization</div>
+          <div class="form-group">
+            <label class="form-label">🔐 Admin Password</label>
+            <div style="position: relative; display: flex; align-items: center;">
+              <input type="password" name="admin_pass" id="admin-pass" class="form-input" placeholder="Default: admin1234 (change in Settings)" required style="padding-right: 50px; font-family: monospace; letter-spacing: 2px;" />
+              <button type="button" id="admin-pass-eye" onclick="toggleAdminPassVisibility()" style="position: absolute; right: 12px; background: none; border: none; color: #a8a29e; font-size: 16px; cursor: pointer; padding: 6px;">👁️</button>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="submit-btn" id="submit-btn" onclick="submitAnimation()">✨ Generate Animation</button>
+        <div class="loading-text" id="loading-text">⏳ Creating your animation... Please wait.</div>
+        <div class="error-banner" id="error-banner"></div>
+
+        <div class="result-panel" id="result-panel">
+          <div class="result-title">✅ Animation Created!</div>
+          <div class="result-link-box">
+            <input type="text" id="result-url" class="form-input" readonly />
+            <button type="button" class="action-btn" onclick="copyResultUrl()">📋 Copy</button>
+          </div>
+          <div class="result-actions">
+            <a id="open-anim-link" href="#" target="_blank" class="action-btn primary">🎬 Open Animation</a>
+            <a id="open-gift-link" href="#" target="_blank" class="action-btn">🎁 Gift Card Studio</a>
+          </div>
+          <div class="qr-gallery" id="qr-gallery"></div>
+        </div>
+
+        <div class="form-footer" id="form-footer">5 animation types available</div>
+      </form>
+    </div>
+  </div>
+
+  <!-- History Modal -->
+  <div class="modal-backdrop" id="history-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 style="color:#fef3c7;">📂 Created Animations</h3>
+        <button type="button" class="modal-close" onclick="closeModal('history-modal')">✕</button>
+      </div>
+      <div id="history-body"></div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="settings-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 style="color:#fef3c7;">⚙️ Brand & Admin Settings</h3>
+        <button type="button" class="modal-close" onclick="closeModal('settings-modal')">✕</button>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Brand Name (watermark & Gift Card)</label>
+        <input type="text" id="set-brand-name" class="form-input" placeholder="e.g. LoveCraft" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Page Title</label>
+        <input type="text" id="set-site-title" class="form-input" placeholder="e.g. Create Animation" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Current Admin Password (required to save)</label>
+        <input type="password" id="set-current-pass" class="form-input" placeholder="Current password" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">New Admin Password (optional, min 4 chars)</label>
+        <input type="password" id="set-new-pass" class="form-input" placeholder="Leave blank to keep existing" />
+      </div>
+      <button type="button" class="submit-btn" onclick="saveAdminSettings()">💾 Save Settings</button>
+      <div id="settings-msg" style="margin-top:10px;font-size:12px;"></div>
+    </div>
+  </div>
+
+  <script src="/js/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "love-rain-app",
+  "version": "1.0.0",
+  "description": "Custom 3D Animation & QR Gift Card Generator",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/copy-vendor.js",
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^8.2.0",
+    "qrcode": "^1.5.4",
+    "three": "^0.174.0"
+  }
+}
