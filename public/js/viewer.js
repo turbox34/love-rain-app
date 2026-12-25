@@ -15,16 +15,15 @@ let starsPoints = null;
 let cleanupScene = null;
 
 // Interactive 3D camera orbit state (matches touch-drag 3D spin in video)
+const initialDist = window.innerWidth < 640 ? 22 : 18;
 const camState = {
   yaw: 0,
   pitch: 0.08,
   targetYaw: 0,
   targetPitch: 0.08,
-  distance: 18,
-  targetDistance: 18,
+  distance: initialDist,
+  targetDistance: initialDist,
   dragging: false,
-  lastX: 0,
-  lastY: 0,
   idleTime: 0
 };
 
@@ -247,33 +246,72 @@ function initThreeBase() {
   starsPoints = new THREE.Points(starGeo, starMat);
   scene.add(starsPoints);
 
-  // Pointer & touch 3D drag handlers
+  // Pointer & multi-touch 3D orbit + pinch-to-zoom handlers (PC & mobile)
+  const activePointers = new Map();
+  let pinchPrevDist = 0;
+
+  function getPinchDistance() {
+    const pts = Array.from(activePointers.values());
+    if (pts.length < 2) return 0;
+    return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+  }
+
   canvas.addEventListener('pointerdown', (e) => {
-    camState.dragging = true;
-    camState.lastX = e.clientX;
-    camState.lastY = e.clientY;
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    camState.dragging = activePointers.size > 0;
+    try {
+      canvas.setPointerCapture?.(e.pointerId);
+    } catch {}
+    if (activePointers.size >= 2) {
+      pinchPrevDist = getPinchDistance();
+    }
   });
+
   window.addEventListener('pointermove', (e) => {
-    if (!camState.dragging) return;
-    const dx = e.clientX - camState.lastX;
-    const dy = e.clientY - camState.lastY;
-    camState.lastX = e.clientX;
-    camState.lastY = e.clientY;
-    camState.targetYaw -= dx * 0.0085;
-    camState.targetPitch = Math.max(-0.95, Math.min(0.95, camState.targetPitch + dy * 0.0065));
-    camState.idleTime = 0;
+    if (!activePointers.has(e.pointerId)) return;
+    const prev = activePointers.get(e.pointerId);
+    const dx = e.clientX - prev.x;
+    const dy = e.clientY - prev.y;
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (activePointers.size === 1) {
+      camState.targetYaw -= dx * 0.0085;
+      camState.targetPitch = Math.max(-0.95, Math.min(0.95, camState.targetPitch + dy * 0.0065));
+      camState.idleTime = 0;
+    } else if (activePointers.size >= 2) {
+      const dist = getPinchDistance();
+      if (pinchPrevDist > 0 && dist > 0) {
+        const delta = dist - pinchPrevDist;
+        camState.targetDistance = Math.max(7, Math.min(34, camState.targetDistance - delta * 0.06));
+      }
+      pinchPrevDist = dist;
+      camState.idleTime = 0;
+    }
   });
-  window.addEventListener('pointerup', () => {
-    camState.dragging = false;
-  });
+
+  function handlePointerEnd(e) {
+    activePointers.delete(e.pointerId);
+    camState.dragging = activePointers.size > 0;
+    if (activePointers.size < 2) {
+      pinchPrevDist = 0;
+    }
+  }
+
+  window.addEventListener('pointerup', handlePointerEnd);
+  window.addEventListener('pointercancel', handlePointerEnd);
+
   canvas.addEventListener(
     'wheel',
     (e) => {
       e.preventDefault();
-      camState.targetDistance = Math.max(9, Math.min(28, camState.targetDistance + e.deltaY * 0.01));
+      camState.targetDistance = Math.max(7, Math.min(34, camState.targetDistance + e.deltaY * 0.01));
     },
     { passive: false }
   );
+
+  // Prevent mobile/QR in-app browsers from intercepting 2-finger pinch gestures
+  canvas.addEventListener('touchstart', (e) => { if (e.touches.length >= 2) e.preventDefault(); }, { passive: false });
+  canvas.addEventListener('touchmove', (e) => { if (e.touches.length >= 2) e.preventDefault(); }, { passive: false });
 
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
