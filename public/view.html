@@ -38,6 +38,7 @@
     <h1 class="splash-title" id="splash-title">Rotate Your Phone</h1>
     <p class="splash-sub" id="splash-sub">For The Best Experience</p>
     <button type="button" class="start-btn" id="start-btn" onclick="startExperience()">✨ START EXPERIENCE</button>
+    <p class="splash-hint">Drag to Rotate • Pinch or +/− to Zoom</p>
   </div>
 
   <!-- Center Banner for Sequence/Countdown/New Year -->
@@ -47,6 +48,11 @@
 
   <!-- HUD Layer (matches video layout) -->
   <div class="hud-layer" id="hud-layer">
+    <div class="zoom-controls" aria-label="Zoom controls">
+      <button type="button" class="zoom-btn" onclick="zoomCamera(-3)" title="Zoom In">+</button>
+      <button type="button" class="zoom-btn" onclick="zoomCamera(3)" title="Zoom Out">−</button>
+      <button type="button" class="zoom-btn" onclick="resetCamera()" title="Reset View">⟲</button>
+    </div>
     <button type="button" class="music-pill" id="music-btn" onclick="toggleMusic()">🎵 MUSIC ON</button>
     <button type="button" class="open-letter-pill" onclick="openLetterModal()">💌 OPEN LETTER</button>
     <div class="brand-watermark" id="brand-watermark">Developed by LoveCraft</div>

@@ -31,7 +31,10 @@
         <div class="form-section">
           <div class="form-section-title">🎬 Animation Type</div>
           <div class="form-group">
-            <select name="anim_type" id="anim-type" class="form-select" onchange="updateFormFields()"></select>
+            <div class="type-select-row">
+              <select name="anim_type" id="anim-type" class="form-select" onchange="updateFormFields()"></select>
+              <a id="preview-demo-btn" href="/view?demo=love_rain" target="_blank" class="preview-demo-btn">👁 Preview</a>
+            </div>
             <div class="type-info-card" id="type-description"></div>
             <div class="field-badges" id="field-badges"></div>
           </div>

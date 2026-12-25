@@ -3,14 +3,19 @@ import { MusicController } from '/js/audio.js';
 
 const params = new URLSearchParams(window.location.search);
 const uuid = params.get('uuid');
+const demoStyle = params.get('demo');
 const musicCtrl = new MusicController();
 
 let animData = null;
 let scene, camera, renderer;
 let fxCanvas, fxCtx;
 let fallingItems = [];
+let risingItems = [];
+let tunnelRings = [];
+let shootingStars = [];
 let textMaterials = [];
 let galaxyGroup = null;
+let orbitRingGroup = null;
 let starsPoints = null;
 let cleanupScene = null;
 
@@ -227,24 +232,50 @@ function initThreeBase() {
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
 
-  // Starry cosmic background
-  const starCount = 500;
+  // Multi-hue cosmic starfield (single draw call)
+  const starCount = 520;
   const positions = new Float32Array(starCount * 3);
+  const starColors = new Float32Array(starCount * 3);
+  const starPalette = [
+    new THREE.Color('#ffffff'),
+    new THREE.Color('#f9a8d4'),
+    new THREE.Color('#c4b5fd'),
+    new THREE.Color('#fde68a'),
+    new THREE.Color('#7dd3fc')
+  ];
   for (let i = 0; i < starCount; i++) {
     positions[i * 3] = (Math.random() - 0.5) * 90;
     positions[i * 3 + 1] = (Math.random() - 0.5) * 70;
     positions[i * 3 + 2] = (Math.random() - 0.5) * 90;
+    const c = starPalette[i % starPalette.length];
+    starColors[i * 3] = c.r;
+    starColors[i * 3 + 1] = c.g;
+    starColors[i * 3 + 2] = c.b;
   }
   const starGeo = new THREE.BufferGeometry();
   starGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  starGeo.setAttribute('color', new THREE.BufferAttribute(starColors, 3));
   const starMat = new THREE.PointsMaterial({
-    color: 0xffffff,
-    size: 0.18,
+    size: 0.21,
+    vertexColors: true,
     transparent: true,
-    opacity: 0.75
+    opacity: 0.85
   });
   starsPoints = new THREE.Points(starGeo, starMat);
   scene.add(starsPoints);
+
+  // Subtle shooting stars in deep sky
+  const shootGeo = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(0, 0, 0),
+    new THREE.Vector3(-2.6, 1.3, 0)
+  ]);
+  const shootMat = new THREE.LineBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.85 });
+  for (let i = 0; i < 2; i++) {
+    const line = new THREE.Line(shootGeo, shootMat);
+    line.position.set(16 + i * 14, 10 + i * 5, -18 - i * 6);
+    scene.add(line);
+    shootingStars.push({ line, delay: i * 4.5, timer: i * 2 });
+  }
 
   // Pointer & multi-touch 3D orbit + pinch-to-zoom handlers (PC & mobile)
   const activePointers = new Map();
@@ -312,6 +343,7 @@ function initThreeBase() {
   // Prevent mobile/QR in-app browsers from intercepting 2-finger pinch gestures
   canvas.addEventListener('touchstart', (e) => { if (e.touches.length >= 2) e.preventDefault(); }, { passive: false });
   canvas.addEventListener('touchmove', (e) => { if (e.touches.length >= 2) e.preventDefault(); }, { passive: false });
+  canvas.addEventListener('dblclick', () => resetCamera());
 
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
@@ -607,6 +639,293 @@ function setup2DOverlayModes(data) {
   drawOverlay();
 }
 
+async function buildNeonTunnelScene(data) {
+  const speedMul = getSpeedMultiplier(data.speed);
+  const shape = data.custom?.tunnel_shape || 'heart';
+  const texts = data.texts?.length ? data.texts : DEMO_FALLBACK.texts;
+  const baseCol = new THREE.Color(data.color || '#ff4fa3');
+
+  // Parametric heart or ring loop geometry shared across all tunnel frames
+  const pts = [];
+  const segs = 64;
+  for (let i = 0; i < segs; i++) {
+    const t = (i / segs) * Math.PI * 2;
+    if (shape === 'ring') {
+      pts.push(new THREE.Vector3(Math.cos(t) * 6, Math.sin(t) * 6, 0));
+    } else {
+      const x = 16 * Math.pow(Math.sin(t), 3) * 0.38;
+      const y = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 0.38;
+      pts.push(new THREE.Vector3(x, y, 0));
+    }
+  }
+  const loopGeo = new THREE.BufferGeometry().setFromPoints(pts);
+
+  const ringCount = 18;
+  for (let i = 0; i < ringCount; i++) {
+    const mat = new THREE.LineBasicMaterial({
+      color: baseCol.clone(),
+      transparent: true,
+      opacity: 0.85
+    });
+    textMaterials.push(mat);
+    const loop = new THREE.LineLoop(loopGeo, mat);
+    const z = -48 + (i / ringCount) * 58;
+    loop.position.z = z;
+    scene.add(loop);
+    tunnelRings.push({ mesh: loop, speed: 9.5 * speedMul, baseRot: i * 0.14 });
+  }
+
+  // Floating neon phrases & photos flying out of the tunnel
+  const textGeo = new THREE.PlaneGeometry(5.2, 1.0);
+  const photoGeo = new THREE.PlaneGeometry(2.6, 2.6);
+  const sharedTextMats = texts.map((t) => {
+    const mat = new THREE.MeshBasicMaterial({
+      map: makeTextTexture(t),
+      transparent: true,
+      depthWrite: false,
+      side: THREE.FrontSide,
+      color: baseCol.clone()
+    });
+    textMaterials.push(mat);
+    return mat;
+  });
+
+  const imgList = data.images || [];
+  let photoTextures = imgList.length
+    ? (await Promise.all(imgList.map((u) => loadPhotoCardTexture(u)))).filter(Boolean)
+    : [
+        makeFallbackCardTexture('Neon Dreams', '#ec4899', '#8b5cf6'),
+        makeFallbackCardTexture('Forever Us', '#3b82f6', '#ec4899')
+      ];
+  const sharedPhotoMats = photoTextures.map((tex) => new THREE.MeshBasicMaterial({
+    map: tex,
+    transparent: true,
+    alphaTest: 0.02,
+    side: THREE.FrontSide
+  }));
+
+  for (let i = 0; i < 12; i++) {
+    const isPhoto = i % 3 === 0;
+    const obj = isPhoto
+      ? createDoubleReadablePlane(photoGeo, sharedPhotoMats[i % sharedPhotoMats.length])
+      : createDoubleReadablePlane(textGeo, sharedTextMats[i % sharedTextMats.length]);
+    const angle = (i / 12) * Math.PI * 2;
+    const radius = 3.2 + (i % 3) * 1.4;
+    obj.position.set(Math.cos(angle) * radius, Math.sin(angle) * radius, -45 + i * 4.5);
+    scene.add(obj);
+    tunnelRings.push({
+      mesh: obj,
+      speed: 7.5 * speedMul,
+      isCard: true,
+      angle,
+      radius
+    });
+  }
+}
+
+function makeLanternTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 160;
+  canvas.height = 220;
+  const ctx = canvas.getContext('2d');
+
+  // Outer warm glow
+  const glow = ctx.createRadialGradient(80, 110, 10, 80, 110, 92);
+  glow.addColorStop(0, 'rgba(255, 190, 70, 0.55)');
+  glow.addColorStop(1, 'rgba(255, 120, 20, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, 160, 220);
+
+  // Paper lantern silhouette
+  ctx.beginPath();
+  ctx.moveTo(42, 42);
+  ctx.quadraticCurveTo(80, 28, 118, 42);
+  ctx.lineTo(104, 152);
+  ctx.quadraticCurveTo(80, 162, 56, 152);
+  ctx.closePath();
+
+  const bodyGrad = ctx.createLinearGradient(80, 36, 80, 160);
+  bodyGrad.addColorStop(0, '#f59e0b');
+  bodyGrad.addColorStop(0.55, '#fb923c');
+  bodyGrad.addColorStop(1, '#fef08a');
+  ctx.fillStyle = bodyGrad;
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(120, 53, 15, 0.45)';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Inner bright flame
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(80, 142, 8, 0, Math.PI * 2);
+  ctx.fill();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = false;
+  tex.minFilter = THREE.LinearFilter;
+  return tex;
+}
+
+async function buildLanternsScene(data) {
+  const speedMul = getSpeedMultiplier(data.speed);
+  const texts = data.texts?.length ? data.texts : DEMO_FALLBACK.texts;
+  const lanternTex = makeLanternTexture();
+  const lanternGeo = new THREE.PlaneGeometry(2.1, 2.9);
+  const lanternMat = new THREE.MeshBasicMaterial({
+    map: lanternTex,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  });
+
+  const textGeo = new THREE.PlaneGeometry(5.2, 1.0);
+  const sharedTextMats = texts.map((t) => new THREE.MeshBasicMaterial({
+    map: makeTextTexture(t),
+    transparent: true,
+    depthWrite: false,
+    side: THREE.FrontSide,
+    color: new THREE.Color('#fde68a')
+  }));
+
+  const imgList = data.images || [];
+  const photoTextures = imgList.length
+    ? (await Promise.all(imgList.map((u) => loadPhotoCardTexture(u)))).filter(Boolean)
+    : [makeFallbackCardTexture('Sky Wishes', '#f59e0b', '#ec4899')];
+  const photoGeo = new THREE.PlaneGeometry(2.4, 2.4);
+  const sharedPhotoMats = photoTextures.map((tex) => new THREE.MeshBasicMaterial({
+    map: tex,
+    transparent: true,
+    alphaTest: 0.02,
+    side: THREE.FrontSide
+  }));
+
+  const randRange = (min, max) => min + Math.random() * (max - min);
+  const spawnRising = (obj, kind, baseScale) => {
+    obj.position.set(randRange(-16, 16), randRange(-16, 16), randRange(-13, 7));
+    obj.scale.setScalar(baseScale);
+    scene.add(obj);
+    risingItems.push({
+      mesh: obj,
+      kind,
+      riseSpeed: randRange(1.2, 2.4) * speedMul,
+      swayAmp: randRange(0.25, 0.7),
+      swayFreq: randRange(0.4, 1.0),
+      phase: Math.random() * Math.PI * 2,
+      baseX: obj.position.x
+    });
+  };
+
+  for (let i = 0; i < 24; i++) {
+    spawnRising(new THREE.Mesh(lanternGeo, lanternMat), 'lantern', randRange(0.6, 1.35));
+  }
+  for (let i = 0; i < 12; i++) {
+    spawnRising(createDoubleReadablePlane(textGeo, sharedTextMats[i % sharedTextMats.length]), 'text', randRange(0.75, 1.1));
+  }
+  for (let i = 0; i < 8; i++) {
+    spawnRising(createDoubleReadablePlane(photoGeo, sharedPhotoMats[i % sharedPhotoMats.length]), 'photo', randRange(0.75, 1.1));
+  }
+
+  if (data.sequences?.length) {
+    const banner = document.getElementById('center-banner');
+    const titleEl = document.getElementById('center-banner-title');
+    banner.classList.add('visible');
+    let idx = 0;
+    titleEl.textContent = data.sequences[0];
+    const timer = setInterval(() => {
+      idx = (idx + 1) % data.sequences.length;
+      titleEl.textContent = data.sequences[idx];
+    }, 3600);
+    cleanupScene = () => clearInterval(timer);
+  }
+}
+
+async function buildAuroraOrbitScene(data) {
+  orbitRingGroup = new THREE.Group();
+  scene.add(orbitRingGroup);
+
+  // Glowing 3D wireframe crystal heart core
+  const heartShape = new THREE.Shape();
+  heartShape.moveTo(0, 1.5);
+  heartShape.bezierCurveTo(1.8, 3.3, 4.4, 1.0, 0, -2.5);
+  heartShape.bezierCurveTo(-4.4, 1.0, -1.8, 3.3, 0, 1.5);
+  const coreGeo = new THREE.ExtrudeGeometry(heartShape, { depth: 0.9, bevelEnabled: true, bevelThickness: 0.35, bevelSize: 0.25, bevelSegments: 3 });
+  coreGeo.center();
+  const coreMat = new THREE.MeshBasicMaterial({
+    color: new THREE.Color(data.color || '#38bdf8'),
+    wireframe: true,
+    transparent: true,
+    opacity: 0.72
+  });
+  textMaterials.push(coreMat);
+  const coreMesh = new THREE.Mesh(coreGeo, coreMat);
+  orbitRingGroup.add(coreMesh);
+
+  // Carousel ring of rounded photo cards
+  const imgList = data.images || [];
+  const photoTextures = imgList.length
+    ? (await Promise.all(imgList.map((u) => loadPhotoCardTexture(u)))).filter(Boolean)
+    : [
+        makeFallbackCardTexture('Aurora Glow', '#38bdf8', '#a855f7'),
+        makeFallbackCardTexture('Forever Us', '#ec4899', '#6366f1'),
+        makeFallbackCardTexture('Endless Love', '#10b981', '#3b82f6')
+      ];
+  const photoGeo = new THREE.PlaneGeometry(2.8, 2.8);
+  const sharedPhotoMats = photoTextures.map((tex) => new THREE.MeshBasicMaterial({
+    map: tex,
+    transparent: true,
+    alphaTest: 0.02,
+    side: THREE.FrontSide
+  }));
+
+  const cardSlots = Math.max(8, photoTextures.length * 2);
+  const radius = 8.2;
+  for (let i = 0; i < cardSlots; i++) {
+    const a = (i / cardSlots) * Math.PI * 2;
+    const card = createDoubleReadablePlane(photoGeo, sharedPhotoMats[i % sharedPhotoMats.length]);
+    card.position.set(Math.cos(a) * radius, Math.sin(a * 2) * 0.9, Math.sin(a) * radius);
+    card.lookAt(0, card.position.y, 0);
+    card.rotateY(Math.PI);
+    orbitRingGroup.add(card);
+  }
+
+  // Orbiting glowing wishes above & below
+  const texts = data.texts?.length ? data.texts : DEMO_FALLBACK.texts;
+  const textGeo = new THREE.PlaneGeometry(4.8, 0.95);
+  const sharedTextMats = texts.map((t) => {
+    const mat = new THREE.MeshBasicMaterial({
+      map: makeTextTexture(t),
+      transparent: true,
+      depthWrite: false,
+      side: THREE.FrontSide,
+      color: new THREE.Color(data.color || '#38bdf8')
+    });
+    textMaterials.push(mat);
+    return mat;
+  });
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const tObj = createDoubleReadablePlane(textGeo, sharedTextMats[i % sharedTextMats.length]);
+    tObj.position.set(Math.cos(a) * 6.2, i % 2 === 0 ? 3.8 : -3.8, Math.sin(a) * 6.2);
+    tObj.lookAt(0, tObj.position.y, 0);
+    tObj.rotateY(Math.PI);
+    orbitRingGroup.add(tObj);
+  }
+
+  const banner = document.getElementById('center-banner');
+  const titleEl = document.getElementById('center-banner-title');
+  const headlines = [data.custom?.orbiting_text || 'FOREVER US', ...(data.sequences || [])];
+  let idx = 0;
+  banner.classList.add('visible');
+  titleEl.textContent = headlines[0];
+  const timer = setInterval(() => {
+    idx = (idx + 1) % headlines.length;
+    titleEl.textContent = headlines[idx];
+  }, 3500);
+  cleanupScene = () => clearInterval(timer);
+}
+
 function animateLoop() {
   const clock = new THREE.Clock();
   const baseHsl = hexToHsl(animData?.color || '#ff4fa3');
@@ -656,8 +975,47 @@ function animateLoop() {
       }
     }
 
+    // Update rising lanterns / wishes
+    for (const item of risingItems) {
+      item.mesh.position.y += item.riseSpeed * dt;
+      item.mesh.position.x = item.baseX + Math.sin(elapsed * item.swayFreq + item.phase) * item.swayAmp;
+      if (item.mesh.position.y > 17) {
+        item.mesh.position.y = -17;
+        item.baseX = -16 + Math.random() * 32;
+      }
+    }
+
+    // Update 3D Neon Warp Tunnel rings & cards
+    for (const ring of tunnelRings) {
+      ring.mesh.position.z += ring.speed * dt;
+      if (!ring.isCard) {
+        ring.mesh.rotation.z = Math.sin(elapsed * 0.4 + ring.baseRot) * 0.25;
+      }
+      if (ring.mesh.position.z > 14) {
+        ring.mesh.position.z = -48;
+      }
+    }
+
+    // Shooting stars sweep
+    for (const s of shootingStars) {
+      s.timer += dt;
+      if (s.timer > s.delay) {
+        s.line.position.x -= 22 * dt;
+        s.line.position.y -= 11 * dt;
+        if (s.line.position.x < -30) {
+          s.line.position.set(20 + Math.random() * 14, 10 + Math.random() * 10, -16 - Math.random() * 12);
+          s.timer = 0;
+          s.delay = 3.5 + Math.random() * 5;
+        }
+      }
+    }
+
     if (galaxyGroup) {
       galaxyGroup.rotation.y += dt * 0.25;
+    }
+
+    if (orbitRingGroup) {
+      orbitRingGroup.rotation.y += dt * 0.28;
     }
 
     if (starsPoints) {
@@ -730,7 +1088,14 @@ function triggerSendLove() {
 /* Bootstrapping */
 async function loadAnimationData() {
   if (!uuid) {
-    animData = DEMO_FALLBACK;
+    animData = {
+      ...DEMO_FALLBACK,
+      anim_type: demoStyle || DEMO_FALLBACK.anim_type,
+      custom: {
+        ...DEMO_FALLBACK.custom,
+        orbiting_text: demoStyle === 'aurora_orbit' ? 'FOREVER US' : DEMO_FALLBACK.custom.orbiting_text
+      }
+    };
     prepareExperience();
     return;
   }
@@ -794,6 +1159,12 @@ async function prepareExperience() {
 
   if (animData.anim_type === 'love_galaxy') {
     await buildLoveGalaxyScene(animData);
+  } else if (animData.anim_type === 'neon_tunnel') {
+    await buildNeonTunnelScene(animData);
+  } else if (animData.anim_type === 'floating_lanterns') {
+    await buildLanternsScene(animData);
+  } else if (animData.anim_type === 'aurora_orbit') {
+    await buildAuroraOrbitScene(animData);
   } else {
     await buildLoveRainScene(animData);
     if (animData.anim_type !== 'love_rain') {
@@ -819,10 +1190,22 @@ function startExperience() {
   musicCtrl.start();
 }
 
+function zoomCamera(delta) {
+  camState.targetDistance = Math.max(7, Math.min(34, camState.targetDistance + delta));
+}
+
+function resetCamera() {
+  camState.targetYaw = 0;
+  camState.targetPitch = 0.08;
+  camState.targetDistance = initialDist;
+}
+
 // Bind globals for inline buttons
 window.startExperience = startExperience;
 window.submitUnlock = submitUnlock;
 window.toggleMusic = () => musicCtrl.toggle();
+window.zoomCamera = zoomCamera;
+window.resetCamera = resetCamera;
 window.openLetterModal = openLetterModal;
 window.closeLetterModal = closeLetterModal;
 window.replayLetter = runLetterTypewriter;

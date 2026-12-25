@@ -177,13 +177,34 @@ body {
 
 .form-select {
     cursor: pointer;
-    appearance: none;
-    -webkit-appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%23f59e0b' viewBox='0 0 16 16'%3E%3Cpath d='M8 12L2 6h12l-6 6z'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 14px center;
     background-color: #292524;
-    padding-right: 38px;
+    padding-right: 14px;
+}
+
+.type-select-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.preview-demo-btn {
+    white-space: nowrap;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    background: rgba(245, 158, 11, 0.1);
+    color: #fbbf24;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    text-decoration: none;
+    transition: all 0.15s;
+}
+
+.preview-demo-btn:hover {
+    background: rgba(245, 158, 11, 0.22);
+    border-color: #f59e0b;
 }
 
 .form-select option {

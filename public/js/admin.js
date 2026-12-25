@@ -61,6 +61,10 @@ function updateFormFields() {
   if (!animData) return;
 
   document.getElementById('type-description').textContent = animData.description;
+  const previewBtn = document.getElementById('preview-demo-btn');
+  if (previewBtn) {
+    previewBtn.href = `/view?demo=${encodeURIComponent(animType)}`;
+  }
   document.getElementById('field-badges').innerHTML = allFields
     .map((field) => {
       const active = animData.fields.includes(field);
