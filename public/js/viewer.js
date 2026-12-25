@@ -13,9 +13,11 @@ let fallingItems = [];
 let risingItems = [];
 let tunnelRings = [];
 let shootingStars = [];
+let butterflies = [];
 let textMaterials = [];
 let galaxyGroup = null;
 let orbitRingGroup = null;
+let moonGroup = null;
 let starsPoints = null;
 let cleanupScene = null;
 
@@ -280,6 +282,7 @@ function initThreeBase() {
   // Pointer & multi-touch 3D orbit + pinch-to-zoom handlers (PC & mobile)
   const activePointers = new Map();
   let pinchPrevDist = 0;
+  let tapStart = null;
 
   function getPinchDistance() {
     const pts = Array.from(activePointers.values());
@@ -290,6 +293,11 @@ function initThreeBase() {
   canvas.addEventListener('pointerdown', (e) => {
     activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     camState.dragging = activePointers.size > 0;
+    if (activePointers.size === 1) {
+      tapStart = { x: e.clientX, y: e.clientY, time: performance.now() };
+    } else {
+      tapStart = null;
+    }
     try {
       canvas.setPointerCapture?.(e.pointerId);
     } catch {}
@@ -321,6 +329,13 @@ function initThreeBase() {
   });
 
   function handlePointerEnd(e) {
+    if (tapStart && activePointers.size === 1) {
+      const moved = Math.hypot(e.clientX - tapStart.x, e.clientY - tapStart.y);
+      if (moved < 10 && performance.now() - tapStart.time < 320) {
+        spawnTapSparkles(e.clientX, e.clientY);
+      }
+    }
+    tapStart = null;
     activePointers.delete(e.pointerId);
     camState.dragging = activePointers.size > 0;
     if (activePointers.size < 2) {
@@ -926,6 +941,585 @@ async function buildAuroraOrbitScene(data) {
   cleanupScene = () => clearInterval(timer);
 }
 
+function spawnTapSparkles(clientX, clientY) {
+  const paletteByType = {
+    sakura_dream: ['🌸', '🌷', '✨', '💗'],
+    fairy_garden: ['🦋', '✨', '💫', '🌿'],
+    velvet_rose: ['🌹', '✨', '❤️', '🥂'],
+    celestial_moon: ['🌙', '✨', '⭐', '💜']
+  };
+  const icons = paletteByType[animData?.anim_type] || ['✨', '💖', '💕', '⭐'];
+  for (let i = 0; i < 6; i++) {
+    const el = document.createElement('span');
+    el.className = 'floating-heart-burst';
+    el.textContent = icons[i % icons.length];
+    el.style.fontSize = `${16 + Math.random() * 12}px`;
+    el.style.left = `${clientX + (Math.random() - 0.5) * 60}px`;
+    el.style.top = `${clientY + (Math.random() - 0.5) * 40}px`;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1700);
+  }
+}
+
+function applySceneAtmosphere(type) {
+  const atmospheres = {
+    sakura_dream:
+      'radial-gradient(circle at 22% 20%, rgba(244, 114, 182, 0.24) 0%, transparent 52%), radial-gradient(circle at 80% 78%, rgba(251, 207, 232, 0.16) 0%, transparent 50%), #18091a',
+    fairy_garden:
+      'radial-gradient(circle at 20% 25%, rgba(16, 185, 129, 0.18) 0%, transparent 48%), radial-gradient(circle at 80% 75%, rgba(192, 132, 252, 0.2) 0%, transparent 52%), #07131a',
+    velvet_rose:
+      'radial-gradient(circle at 25% 25%, rgba(190, 18, 60, 0.25) 0%, transparent 50%), radial-gradient(circle at 75% 75%, rgba(245, 158, 11, 0.14) 0%, transparent 50%), #13040a',
+    celestial_moon:
+      'radial-gradient(circle at 50% 22%, rgba(167, 139, 250, 0.24) 0%, transparent 52%), radial-gradient(circle at 20% 80%, rgba(56, 189, 248, 0.15) 0%, transparent 50%), #070b1f'
+  };
+  if (atmospheres[type]) {
+    document.body.style.background = atmospheres[type];
+  }
+}
+
+function makePetalTexture(colorInner, colorOuter, isRose = false) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+
+  ctx.save();
+  ctx.translate(64, 64);
+  ctx.shadowColor = colorOuter;
+  ctx.shadowBlur = 12;
+
+  ctx.beginPath();
+  if (isRose) {
+    ctx.moveTo(0, -44);
+    ctx.bezierCurveTo(38, -36, 44, 18, 0, 44);
+    ctx.bezierCurveTo(-44, 18, -38, -36, 0, -44);
+  } else {
+    // Sakura petal with delicate notch at tip
+    ctx.moveTo(0, 42);
+    ctx.bezierCurveTo(-36, 14, -34, -32, -8, -40);
+    ctx.lineTo(0, -28);
+    ctx.lineTo(8, -40);
+    ctx.bezierCurveTo(34, -32, 36, 14, 0, 42);
+  }
+  ctx.closePath();
+
+  const grad = ctx.createLinearGradient(0, -44, 0, 44);
+  grad.addColorStop(0, colorOuter);
+  grad.addColorStop(1, colorInner);
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.restore();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = false;
+  tex.minFilter = THREE.LinearFilter;
+  return tex;
+}
+
+function makeBokehTexture(rgbaCore) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 96;
+  canvas.height = 96;
+  const ctx = canvas.getContext('2d');
+  const g = ctx.createRadialGradient(48, 48, 2, 48, 48, 44);
+  g.addColorStop(0, rgbaCore);
+  g.addColorStop(0.5, rgbaCore.replace(/[\d.]+\)$/, '0.28)'));
+  g.addColorStop(1, rgbaCore.replace(/[\d.]+\)$/, '0)'));
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 96, 96);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = false;
+  tex.minFilter = THREE.LinearFilter;
+  return tex;
+}
+
+function makeWingTexture(colorA, colorB) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 192;
+  const ctx = canvas.getContext('2d');
+
+  ctx.save();
+  ctx.shadowColor = colorA;
+  ctx.shadowBlur = 12;
+
+  // Upper butterfly wing (anchored along left edge x=6)
+  ctx.beginPath();
+  ctx.moveTo(6, 90);
+  ctx.bezierCurveTo(38, 12, 118, 10, 112, 64);
+  ctx.bezierCurveTo(106, 94, 58, 98, 6, 96);
+  ctx.closePath();
+
+  // Lower butterfly wing
+  ctx.moveTo(6, 98);
+  ctx.bezierCurveTo(64, 104, 102, 134, 82, 174);
+  ctx.bezierCurveTo(54, 184, 18, 146, 6, 106);
+  ctx.closePath();
+
+  const grad = ctx.createLinearGradient(0, 20, 115, 170);
+  grad.addColorStop(0, colorA);
+  grad.addColorStop(1, colorB);
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  // Luminous dots on wing
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  ctx.beginPath();
+  ctx.arc(76, 56, 5, 0, Math.PI * 2);
+  ctx.arc(54, 138, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = false;
+  tex.minFilter = THREE.LinearFilter;
+  return tex;
+}
+
+async function buildSakuraDreamScene(data) {
+  const speedMul = getSpeedMultiplier(data.speed);
+  const texts = data.texts?.length ? data.texts : ['Dream With You', 'Soft Like Spring', 'Forever Yours', 'My Favorite Person', 'Always & Forever'];
+  const petalGeo = new THREE.PlaneGeometry(0.95, 0.95);
+  const bokehGeo = new THREE.PlaneGeometry(1.5, 1.5);
+  const textGeo = new THREE.PlaneGeometry(5.4, 1.0);
+  const photoGeo = new THREE.PlaneGeometry(2.6, 2.6);
+
+  const petalMats = [
+    makePetalTexture('#fbcfe8', '#f472b6', false),
+    makePetalTexture('#fce7f3', '#fda4af', false),
+    makePetalTexture('#fdf2f8', '#f9a8d4', false)
+  ].map((tex) => new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+
+  const bokehMat = new THREE.MeshBasicMaterial({
+    map: makeBokehTexture('rgba(253, 164, 175, 0.65)'),
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  });
+
+  const sharedTextMats = texts.map((t) => new THREE.MeshBasicMaterial({
+    map: makeTextTexture(t),
+    transparent: true,
+    depthWrite: false,
+    side: THREE.FrontSide,
+    color: new THREE.Color('#fbcfe8')
+  }));
+
+  const imgList = data.images || [];
+  const photoTextures = imgList.length
+    ? (await Promise.all(imgList.map((u) => loadPhotoCardTexture(u)))).filter(Boolean)
+    : [
+        makeFallbackCardTexture('Sakura Wishes', '#f472b6', '#fda4af'),
+        makeFallbackCardTexture('Spring Memories', '#ec4899', '#c084fc')
+      ];
+  const sharedPhotoMats = photoTextures.map((tex) => new THREE.MeshBasicMaterial({
+    map: tex,
+    transparent: true,
+    alphaTest: 0.02,
+    side: THREE.FrontSide
+  }));
+
+  const randRange = (min, max) => min + Math.random() * (max - min);
+  const spawnItem = (obj, kind, baseScale, slowFactor = 1) => {
+    obj.position.set(randRange(-16, 16), randRange(-16, 16), randRange(-12, 8));
+    obj.scale.setScalar(baseScale);
+    scene.add(obj);
+    fallingItems.push({
+      mesh: obj,
+      kind,
+      fallSpeed: randRange(1.0, 2.0) * speedMul * slowFactor,
+      swayAmp: randRange(0.4, 1.15),
+      swayFreq: randRange(0.35, 0.85),
+      phase: Math.random() * Math.PI * 2,
+      baseX: obj.position.x,
+      rotSpeed: randRange(-0.45, 0.45)
+    });
+  };
+
+  for (let i = 0; i < 36; i++) {
+    const m = new THREE.Mesh(petalGeo, petalMats[i % petalMats.length]);
+    m.rotation.set(randRange(0, 3), randRange(0, 3), randRange(0, 3));
+    spawnItem(m, 'petal', randRange(0.65, 1.3), 0.9);
+  }
+  for (let i = 0; i < 12; i++) {
+    spawnItem(new THREE.Mesh(bokehGeo, bokehMat), 'bokeh', randRange(0.8, 1.9), 0.55);
+  }
+  for (let i = 0; i < 14; i++) {
+    spawnItem(createDoubleReadablePlane(textGeo, sharedTextMats[i % sharedTextMats.length]), 'text', randRange(0.75, 1.1), 0.85);
+  }
+  for (let i = 0; i < 8; i++) {
+    spawnItem(createDoubleReadablePlane(photoGeo, sharedPhotoMats[i % sharedPhotoMats.length]), 'photo', randRange(0.8, 1.15), 0.8);
+  }
+
+  if (data.sequences?.length) {
+    const banner = document.getElementById('center-banner');
+    const titleEl = document.getElementById('center-banner-title');
+    banner.classList.add('visible');
+    let idx = 0;
+    titleEl.textContent = data.sequences[0];
+    const t = setInterval(() => {
+      idx = (idx + 1) % data.sequences.length;
+      titleEl.textContent = data.sequences[idx];
+    }, 3800);
+    cleanupScene = () => clearInterval(t);
+  }
+}
+
+async function buildFairyGardenScene(data) {
+  const speedMul = getSpeedMultiplier(data.speed);
+  const texts = data.texts?.length ? data.texts : ['Magical Like You', 'Butterflies Forever', 'Dreamy Moments', 'My Safe Place'];
+  const wingGeo = new THREE.PlaneGeometry(1.1, 1.6);
+  // Shift wing pivot to x=0 inner spine
+  wingGeo.translate(0.55, 0, 0);
+
+  const butterflyMats = [
+    makeWingTexture('#f472b6', '#c084fc'),
+    makeWingTexture('#6ee7b7', '#38bdf8'),
+    makeWingTexture('#fde68a', '#f9a8d4')
+  ].map((tex) => new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+
+  const randRange = (min, max) => min + Math.random() * (max - min);
+  for (let i = 0; i < 16; i++) {
+    const mat = butterflyMats[i % butterflyMats.length];
+    const root = new THREE.Group();
+    const leftWing = new THREE.Mesh(wingGeo, mat);
+    leftWing.scale.x = -1;
+    const rightWing = new THREE.Mesh(wingGeo, mat);
+    root.add(leftWing, rightWing);
+
+    const scale = randRange(0.55, 1.15);
+    root.scale.setScalar(scale);
+    root.position.set(randRange(-14, 14), randRange(-11, 11), randRange(-10, 7));
+    root.rotation.x = 0.45;
+    scene.add(root);
+
+    butterflies.push({
+      root,
+      leftWing,
+      rightWing,
+      flapSpeed: randRange(7, 11),
+      phase: Math.random() * Math.PI * 2,
+      baseX: root.position.x,
+      baseY: root.position.y,
+      baseZ: root.position.z,
+      speed: randRange(0.7, 1.3) * speedMul
+    });
+  }
+
+  // Golden fireflies / fairy bokeh rising gently
+  const fireflyGeo = new THREE.PlaneGeometry(1.0, 1.0);
+  const fireflyMat = new THREE.MeshBasicMaterial({
+    map: makeBokehTexture('rgba(253, 224, 71, 0.78)'),
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  });
+  for (let i = 0; i < 24; i++) {
+    const m = new THREE.Mesh(fireflyGeo, fireflyMat);
+    m.position.set(randRange(-15, 15), randRange(-15, 15), randRange(-11, 7));
+    m.scale.setScalar(randRange(0.45, 1.1));
+    scene.add(m);
+    risingItems.push({
+      mesh: m,
+      kind: 'firefly',
+      riseSpeed: randRange(0.6, 1.4) * speedMul,
+      swayAmp: randRange(0.35, 0.9),
+      swayFreq: randRange(0.5, 1.2),
+      phase: Math.random() * Math.PI * 2,
+      baseX: m.position.x
+    });
+  }
+
+  // Floating glowing wishes & photo memories
+  const textGeo = new THREE.PlaneGeometry(5.2, 1.0);
+  const sharedTextMats = texts.map((t) => new THREE.MeshBasicMaterial({
+    map: makeTextTexture(t),
+    transparent: true,
+    depthWrite: false,
+    side: THREE.FrontSide,
+    color: new THREE.Color('#a7f3d0')
+  }));
+  const imgList = data.images || [];
+  const photoTextures = imgList.length
+    ? (await Promise.all(imgList.map((u) => loadPhotoCardTexture(u)))).filter(Boolean)
+    : [makeFallbackCardTexture('Fairy Garden', '#34d399', '#a855f7')];
+  const photoGeo = new THREE.PlaneGeometry(2.5, 2.5);
+  const sharedPhotoMats = photoTextures.map((tex) => new THREE.MeshBasicMaterial({
+    map: tex,
+    transparent: true,
+    alphaTest: 0.02,
+    side: THREE.FrontSide
+  }));
+
+  for (let i = 0; i < 10; i++) {
+    const obj = createDoubleReadablePlane(textGeo, sharedTextMats[i % sharedTextMats.length]);
+    obj.position.set(randRange(-14, 14), randRange(-14, 14), randRange(-10, 6));
+    scene.add(obj);
+    risingItems.push({
+      mesh: obj,
+      kind: 'text',
+      riseSpeed: randRange(0.8, 1.5) * speedMul,
+      swayAmp: 0.45,
+      swayFreq: 0.6,
+      phase: i,
+      baseX: obj.position.x
+    });
+  }
+  for (let i = 0; i < 6; i++) {
+    const obj = createDoubleReadablePlane(photoGeo, sharedPhotoMats[i % sharedPhotoMats.length]);
+    obj.position.set(randRange(-13, 13), randRange(-13, 13), randRange(-9, 6));
+    scene.add(obj);
+    risingItems.push({
+      mesh: obj,
+      kind: 'photo',
+      riseSpeed: randRange(0.7, 1.3) * speedMul,
+      swayAmp: 0.35,
+      swayFreq: 0.5,
+      phase: i * 1.3,
+      baseX: obj.position.x
+    });
+  }
+}
+
+async function buildVelvetRoseScene(data) {
+  const speedMul = getSpeedMultiplier(data.speed);
+  const texts = data.texts?.length ? data.texts : ['Always My Queen', 'Deeply Loved', 'Timeless Romance', 'Forever Yours'];
+  const petalGeo = new THREE.PlaneGeometry(1.1, 1.1);
+  const emberGeo = new THREE.PlaneGeometry(1.3, 1.3);
+  const textGeo = new THREE.PlaneGeometry(5.4, 1.0);
+  const photoGeo = new THREE.PlaneGeometry(2.6, 2.6);
+
+  const roseMats = [
+    makePetalTexture('#9f1239', '#fb7185', true),
+    makePetalTexture('#881337', '#fda4af', true),
+    makePetalTexture('#be123c', '#f43f5e', true)
+  ].map((tex) => new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+
+  const goldEmberMat = new THREE.MeshBasicMaterial({
+    map: makeBokehTexture('rgba(251, 191, 36, 0.72)'),
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  });
+
+  const sharedTextMats = texts.map((t) => new THREE.MeshBasicMaterial({
+    map: makeTextTexture(t),
+    transparent: true,
+    depthWrite: false,
+    side: THREE.FrontSide,
+    color: new THREE.Color('#fde68a')
+  }));
+
+  const imgList = data.images || [];
+  const photoTextures = imgList.length
+    ? (await Promise.all(imgList.map((u) => loadPhotoCardTexture(u)))).filter(Boolean)
+    : [
+        makeFallbackCardTexture('Velvet Romance', '#be123c', '#f59e0b'),
+        makeFallbackCardTexture('Crimson Love', '#881337', '#fb7185')
+      ];
+  const sharedPhotoMats = photoTextures.map((tex) => new THREE.MeshBasicMaterial({
+    map: tex,
+    transparent: true,
+    alphaTest: 0.02,
+    side: THREE.FrontSide
+  }));
+
+  const randRange = (min, max) => min + Math.random() * (max - min);
+  // Crimson rose petals swirling gracefully upward
+  for (let i = 0; i < 34; i++) {
+    const m = new THREE.Mesh(petalGeo, roseMats[i % roseMats.length]);
+    m.rotation.set(randRange(0, 3), randRange(0, 3), randRange(0, 3));
+    m.position.set(randRange(-15, 15), randRange(-15, 15), randRange(-11, 7));
+    m.scale.setScalar(randRange(0.7, 1.35));
+    scene.add(m);
+    risingItems.push({
+      mesh: m,
+      kind: 'petal',
+      riseSpeed: randRange(1.0, 2.1) * speedMul,
+      swayAmp: randRange(0.45, 1.1),
+      swayFreq: randRange(0.4, 0.9),
+      phase: Math.random() * Math.PI * 2,
+      baseX: m.position.x,
+      rotSpeed: randRange(-0.5, 0.5)
+    });
+  }
+  for (let i = 0; i < 16; i++) {
+    const m = new THREE.Mesh(emberGeo, goldEmberMat);
+    m.position.set(randRange(-15, 15), randRange(-15, 15), randRange(-10, 6));
+    m.scale.setScalar(randRange(0.55, 1.3));
+    scene.add(m);
+    risingItems.push({
+      mesh: m,
+      kind: 'ember',
+      riseSpeed: randRange(0.8, 1.6) * speedMul,
+      swayAmp: 0.4,
+      swayFreq: 0.6,
+      phase: i,
+      baseX: m.position.x
+    });
+  }
+  for (let i = 0; i < 12; i++) {
+    const obj = createDoubleReadablePlane(textGeo, sharedTextMats[i % sharedTextMats.length]);
+    obj.position.set(randRange(-14, 14), randRange(-14, 14), randRange(-10, 7));
+    scene.add(obj);
+    fallingItems.push({
+      mesh: obj,
+      kind: 'text',
+      fallSpeed: randRange(1.1, 1.9) * speedMul,
+      swayAmp: 0.3,
+      swayFreq: 0.5,
+      phase: i,
+      baseX: obj.position.x,
+      rotSpeed: 0
+    });
+  }
+  for (let i = 0; i < 8; i++) {
+    const obj = createDoubleReadablePlane(photoGeo, sharedPhotoMats[i % sharedPhotoMats.length]);
+    obj.position.set(randRange(-14, 14), randRange(-14, 14), randRange(-10, 7));
+    scene.add(obj);
+    fallingItems.push({
+      mesh: obj,
+      kind: 'photo',
+      fallSpeed: randRange(1.0, 1.8) * speedMul,
+      swayAmp: 0.28,
+      swayFreq: 0.45,
+      phase: i,
+      baseX: obj.position.x,
+      rotSpeed: randRange(-0.15, 0.15)
+    });
+  }
+}
+
+function makeCrescentMoonTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+
+  const glow = ctx.createRadialGradient(128, 128, 16, 128, 128, 118);
+  glow.addColorStop(0, 'rgba(221, 214, 254, 0.55)');
+  glow.addColorStop(0.6, 'rgba(167, 139, 250, 0.16)');
+  glow.addColorStop(1, 'rgba(167, 139, 250, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, 256, 256);
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(128, 128, 70, 0, Math.PI * 2);
+  ctx.fillStyle = '#fef9c3';
+  ctx.shadowColor = '#fde68a';
+  ctx.shadowBlur = 24;
+  ctx.fill();
+
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.beginPath();
+  ctx.arc(156, 110, 62, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = false;
+  tex.minFilter = THREE.LinearFilter;
+  return tex;
+}
+
+async function buildCelestialMoonScene(data) {
+  moonGroup = new THREE.Group();
+  scene.add(moonGroup);
+
+  const moonMat = new THREE.MeshBasicMaterial({
+    map: makeCrescentMoonTexture(),
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  });
+  const moonMesh = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 5.6), moonMat);
+  moonGroup.add(moonMesh);
+
+  // Subtle pastel celestial halo rings
+  const ringPts = [];
+  for (let i = 0; i <= 64; i++) {
+    const a = (i / 64) * Math.PI * 2;
+    ringPts.push(new THREE.Vector3(Math.cos(a) * 6.2, Math.sin(a) * 6.2, 0));
+  }
+  const ringGeo = new THREE.BufferGeometry().setFromPoints(ringPts);
+  const ringMat = new THREE.LineBasicMaterial({ color: 0xc4b5fd, transparent: true, opacity: 0.45 });
+  const ringA = new THREE.LineLoop(ringGeo, ringMat);
+  ringA.rotation.x = 1.15;
+  ringA.rotation.y = 0.35;
+  moonGroup.add(ringA);
+
+  const imgList = data.images || [];
+  const photoTextures = imgList.length
+    ? (await Promise.all(imgList.map((u) => loadPhotoCardTexture(u)))).filter(Boolean)
+    : [
+        makeFallbackCardTexture('Moonlight', '#818cf8', '#f472b6'),
+        makeFallbackCardTexture('Sweet Dreams', '#a78bfa', '#38bdf8')
+      ];
+  const photoGeo = new THREE.PlaneGeometry(2.5, 2.5);
+  const sharedPhotoMats = photoTextures.map((tex) => new THREE.MeshBasicMaterial({
+    map: tex,
+    transparent: true,
+    alphaTest: 0.02,
+    side: THREE.FrontSide
+  }));
+
+  const slots = Math.max(6, photoTextures.length * 2);
+  for (let i = 0; i < slots; i++) {
+    const a = (i / slots) * Math.PI * 2;
+    const card = createDoubleReadablePlane(photoGeo, sharedPhotoMats[i % sharedPhotoMats.length]);
+    card.position.set(Math.cos(a) * 8.2, Math.sin(a * 2) * 1.1, Math.sin(a) * 8.2);
+    card.lookAt(0, card.position.y, 0);
+    card.rotateY(Math.PI);
+    moonGroup.add(card);
+  }
+
+  const texts = data.texts?.length ? data.texts : ['You Are My Moon', 'Sweetest Dreams', 'Written In Stars'];
+  const textGeo = new THREE.PlaneGeometry(5.0, 0.95);
+  const sharedTextMats = texts.map((t) => new THREE.MeshBasicMaterial({
+    map: makeTextTexture(t),
+    transparent: true,
+    depthWrite: false,
+    side: THREE.FrontSide,
+    color: new THREE.Color('#ddd6fe')
+  }));
+  for (let i = 0; i < 10; i++) {
+    const obj = createDoubleReadablePlane(textGeo, sharedTextMats[i % sharedTextMats.length]);
+    obj.position.set(-14 + Math.random() * 28, -14 + Math.random() * 28, -10 + Math.random() * 14);
+    scene.add(obj);
+    fallingItems.push({
+      mesh: obj,
+      kind: 'text',
+      fallSpeed: 1.1 + Math.random() * 0.8,
+      swayAmp: 0.4,
+      swayFreq: 0.5,
+      phase: i,
+      baseX: obj.position.x,
+      rotSpeed: 0
+    });
+  }
+
+  const banner = document.getElementById('center-banner');
+  const titleEl = document.getElementById('center-banner-title');
+  const headlines = [data.custom?.orbiting_text || 'YOU ARE MY MOON', ...(data.sequences || [])];
+  let idx = 0;
+  banner.classList.add('visible');
+  titleEl.textContent = headlines[0];
+  const timer = setInterval(() => {
+    idx = (idx + 1) % headlines.length;
+    titleEl.textContent = headlines[idx];
+  }, 3600);
+  cleanupScene = () => clearInterval(timer);
+}
+
 function animateLoop() {
   const clock = new THREE.Clock();
   const baseHsl = hexToHsl(animData?.color || '#ff4fa3');
@@ -975,14 +1569,29 @@ function animateLoop() {
       }
     }
 
-    // Update rising lanterns / wishes
+    // Update rising lanterns / wishes / velvet petals / fireflies
     for (const item of risingItems) {
       item.mesh.position.y += item.riseSpeed * dt;
       item.mesh.position.x = item.baseX + Math.sin(elapsed * item.swayFreq + item.phase) * item.swayAmp;
+      if (item.rotSpeed) {
+        item.mesh.rotation.y += item.rotSpeed * dt;
+        item.mesh.rotation.z += item.rotSpeed * 0.6 * dt;
+      }
       if (item.mesh.position.y > 17) {
         item.mesh.position.y = -17;
         item.baseX = -16 + Math.random() * 32;
       }
+    }
+
+    // Update 3D flapping butterflies in Fairy Garden
+    for (const b of butterflies) {
+      const flap = Math.sin(elapsed * b.flapSpeed + b.phase) * 0.95;
+      b.leftWing.rotation.y = -flap;
+      b.rightWing.rotation.y = flap;
+      b.root.position.x = b.baseX + Math.sin(elapsed * 0.55 * b.speed + b.phase) * 2.8;
+      b.root.position.y = b.baseY + Math.cos(elapsed * 0.7 * b.speed + b.phase) * 1.6;
+      b.root.position.z = b.baseZ + Math.sin(elapsed * 0.4 * b.speed + b.phase) * 1.8;
+      b.root.rotation.y = Math.sin(elapsed * 0.55 * b.speed + b.phase) * 0.5;
     }
 
     // Update 3D Neon Warp Tunnel rings & cards
@@ -1016,6 +1625,10 @@ function animateLoop() {
 
     if (orbitRingGroup) {
       orbitRingGroup.rotation.y += dt * 0.28;
+    }
+
+    if (moonGroup) {
+      moonGroup.rotation.y += dt * 0.22;
     }
 
     if (starsPoints) {
@@ -1088,12 +1701,16 @@ function triggerSendLove() {
 /* Bootstrapping */
 async function loadAnimationData() {
   if (!uuid) {
+    const customTitles = {
+      aurora_orbit: 'FOREVER US',
+      celestial_moon: 'YOU ARE MY MOON'
+    };
     animData = {
       ...DEMO_FALLBACK,
       anim_type: demoStyle || DEMO_FALLBACK.anim_type,
       custom: {
         ...DEMO_FALLBACK.custom,
-        orbiting_text: demoStyle === 'aurora_orbit' ? 'FOREVER US' : DEMO_FALLBACK.custom.orbiting_text
+        orbiting_text: customTitles[demoStyle] || DEMO_FALLBACK.custom.orbiting_text
       }
     };
     prepareExperience();
@@ -1154,6 +1771,7 @@ async function submitUnlock() {
 async function prepareExperience() {
   document.title = `${animData.customer_name || 'Animation'} — ${animData.brandName || 'LoveCraft'}`;
   document.getElementById('brand-watermark').textContent = `Developed by ${animData.brandName || 'LoveCraft'}`;
+  applySceneAtmosphere(animData.anim_type);
 
   initThreeBase();
 
@@ -1165,6 +1783,14 @@ async function prepareExperience() {
     await buildLanternsScene(animData);
   } else if (animData.anim_type === 'aurora_orbit') {
     await buildAuroraOrbitScene(animData);
+  } else if (animData.anim_type === 'sakura_dream') {
+    await buildSakuraDreamScene(animData);
+  } else if (animData.anim_type === 'fairy_garden') {
+    await buildFairyGardenScene(animData);
+  } else if (animData.anim_type === 'velvet_rose') {
+    await buildVelvetRoseScene(animData);
+  } else if (animData.anim_type === 'celestial_moon') {
+    await buildCelestialMoonScene(animData);
   } else {
     await buildLoveRainScene(animData);
     if (animData.anim_type !== 'love_rain') {
