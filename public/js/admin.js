@@ -29,30 +29,42 @@ function escHtml(str) {
 }
 
 async function initAdminPage() {
-  const res = await fetch('/api/config');
-  const cfg = await res.json();
-  if (!cfg.success) return;
+  const errBanner = document.getElementById('error-banner');
+  try {
+    const res = await fetch('/api/config');
+    const cfg = await res.json().catch(() => ({}));
+    if (!res.ok || !cfg.success) {
+      throw new Error(cfg.error || `Failed to load config (HTTP ${res.status})`);
+    }
 
-  animationsData = cfg.animations || {};
-  defaultsData = cfg.defaults || defaultsData;
+    animationsData = cfg.animations || {};
+    defaultsData = cfg.defaults || defaultsData;
 
-  document.getElementById('brand-pill').textContent = `✨ ${cfg.brandName}`;
-  document.getElementById('site-title').textContent = `✨ ${cfg.siteTitle}`;
-  document.getElementById('set-brand-name').value = cfg.brandName;
-  document.getElementById('set-site-title').value = cfg.siteTitle;
+    document.getElementById('brand-pill').textContent = `✨ ${cfg.brandName}`;
+    document.getElementById('site-title').textContent = `✨ ${cfg.siteTitle}`;
+    document.getElementById('set-brand-name').value = cfg.brandName;
+    document.getElementById('set-site-title').value = cfg.siteTitle;
 
-  const count = Object.keys(animationsData).length;
-  document.getElementById('anim-count-subtitle').textContent = `${count} animation types available`;
-  document.getElementById('form-footer').textContent = `${cfg.brandName} • ${count} animation types available`;
+    const count = Object.keys(animationsData).length;
+    document.getElementById('anim-count-subtitle').textContent = `${count} animation types available`;
+    document.getElementById('form-footer').textContent = `${cfg.brandName} • ${count} animation types available`;
 
-  const select = document.getElementById('anim-type');
-  select.innerHTML = Object.entries(animationsData)
-    .map(([key, meta]) => `<option value="${escHtml(key)}">${escHtml(meta.name)}</option>`)
-    .join('');
+    const select = document.getElementById('anim-type');
+    select.innerHTML = Object.entries(animationsData)
+      .map(([key, meta]) => `<option value="${escHtml(key)}">${escHtml(meta.name)}</option>`)
+      .join('');
 
-  updateFormFields();
-  updateColorPreview();
-  refreshQRColorUI();
+    updateFormFields();
+    updateColorPreview();
+    refreshQRColorUI();
+  } catch (err) {
+    if (errBanner) {
+      errBanner.textContent = `API error: ${err.message || 'Unable to reach /api/config'}. If deployed on Netlify, check Functions logs.`;
+      errBanner.style.display = 'block';
+    }
+    const sub = document.getElementById('anim-count-subtitle');
+    if (sub) sub.textContent = 'Failed to load animation types';
+  }
 }
 
 function updateFormFields() {
@@ -418,10 +430,10 @@ async function submitAnimation() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
 
     if (!res.ok || !data.success) {
-      throw new Error(data.error || 'Failed to generate animation.');
+      throw new Error(data.error || `Failed to generate animation (HTTP ${res.status}).`);
     }
 
     showResultPanel(data);
@@ -483,41 +495,45 @@ async function openHistoryModal() {
   }
 
   body.innerHTML = '<p style="color:#f59e0b;font-size:13px;">Loading...</p>';
-  const res = await fetch('/api/animations', {
-    headers: { 'x-admin-pass': adminPass }
-  });
-  const data = await res.json();
-  if (!res.ok || !data.success) {
-    body.innerHTML = `<p style="color:#fca5a5;font-size:13px;">${escHtml(data.error || 'Unauthorized')}</p>`;
-    return;
-  }
+  try {
+    const res = await fetch('/api/animations', {
+      headers: { 'x-admin-pass': adminPass }
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.success) {
+      body.innerHTML = `<p style="color:#fca5a5;font-size:13px;">${escHtml(data.error || `Unauthorized (HTTP ${res.status})`)}</p>`;
+      return;
+    }
 
-  if (!data.items.length) {
-    body.innerHTML = '<p style="color:#a8a29e;font-size:13px;">No animations created yet.</p>';
-    return;
-  }
+    if (!data.items.length) {
+      body.innerHTML = '<p style="color:#a8a29e;font-size:13px;">No animations created yet.</p>';
+      return;
+    }
 
-  body.innerHTML = data.items
-    .map((item) => {
-      const meta = animationsData[item.anim_type];
-      const label = meta ? meta.name : item.anim_type;
-      const viewUrl = `/view?uuid=${item.uuid}`;
-      const giftUrl = `/gift-card?uuid=${item.uuid}`;
-      return `
-        <div class="history-item">
-          <div class="history-meta">
-            <strong>${escHtml(item.customer_name)} (#${escHtml(item.order_id)}) ${item.passwordProtected ? '🔒' : ''}</strong>
-            <span>${escHtml(label)} • ${new Date(item.createdAt).toLocaleString()}</span>
+    body.innerHTML = data.items
+      .map((item) => {
+        const meta = animationsData[item.anim_type];
+        const label = meta ? meta.name : item.anim_type;
+        const viewUrl = `/view?uuid=${item.uuid}`;
+        const giftUrl = `/gift-card?uuid=${item.uuid}`;
+        return `
+          <div class="history-item">
+            <div class="history-meta">
+              <strong>${escHtml(item.customer_name)} (#${escHtml(item.order_id)}) ${item.passwordProtected ? '🔒' : ''}</strong>
+              <span>${escHtml(label)} • ${new Date(item.createdAt).toLocaleString()}</span>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <a href="${viewUrl}" target="_blank" class="action-btn" style="padding:6px 10px;">▶ View</a>
+              <a href="${giftUrl}" target="_blank" class="action-btn" style="padding:6px 10px;">🎁 Card</a>
+              <button type="button" class="action-btn" style="padding:6px 10px;border-color:#7f1d1d;color:#fca5a5;" onclick="deleteHistoryItem('${escHtml(item.uuid)}')">🗑</button>
+            </div>
           </div>
-          <div style="display:flex;gap:6px;">
-            <a href="${viewUrl}" target="_blank" class="action-btn" style="padding:6px 10px;">▶ View</a>
-            <a href="${giftUrl}" target="_blank" class="action-btn" style="padding:6px 10px;">🎁 Card</a>
-            <button type="button" class="action-btn" style="padding:6px 10px;border-color:#7f1d1d;color:#fca5a5;" onclick="deleteHistoryItem('${escHtml(item.uuid)}')">🗑</button>
-          </div>
-        </div>
-      `;
-    })
-    .join('');
+        `;
+      })
+      .join('');
+  } catch (err) {
+    body.innerHTML = `<p style="color:#fca5a5;font-size:13px;">${escHtml(err.message || 'Network error')}</p>`;
+  }
 }
 
 async function deleteHistoryItem(uuid) {
@@ -544,20 +560,25 @@ async function saveAdminSettings() {
     admin_pass: document.getElementById('set-current-pass').value,
     newAdminPassword: document.getElementById('set-new-pass').value
   };
-  const res = await fetch('/api/config', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
-  });
-  const data = await res.json();
-  if (!res.ok || !data.success) {
+  try {
+    const res = await fetch('/api/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.success) {
+      msg.style.color = '#fca5a5';
+      msg.textContent = data.error || `Failed to save settings (HTTP ${res.status}).`;
+      return;
+    }
+    msg.style.color = '#86efac';
+    msg.textContent = 'Settings updated! Reloading...';
+    setTimeout(() => location.reload(), 800);
+  } catch (err) {
     msg.style.color = '#fca5a5';
-    msg.textContent = data.error || 'Failed to save settings.';
-    return;
+    msg.textContent = err.message || 'Network error while saving settings.';
   }
-  msg.style.color = '#86efac';
-  msg.textContent = 'Settings updated! Reloading...';
-  setTimeout(() => location.reload(), 800);
 }
 
 document.addEventListener('DOMContentLoaded', initAdminPage);

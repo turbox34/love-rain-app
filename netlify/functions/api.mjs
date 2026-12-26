@@ -66,7 +66,11 @@ async function saveImageToBlobs(folderKey, dataUrl, prefix) {
   if (!parsed) return null;
   const uploadStore = getStore('uploads');
   const blobKey = `${folderKey}/${prefix}_${Date.now()}_${crypto.randomBytes(4).toString('hex')}.${parsed.ext}`;
-  await uploadStore.set(blobKey, parsed.buffer, {
+  const arrayBuf = parsed.buffer.buffer.slice(
+    parsed.buffer.byteOffset,
+    parsed.buffer.byteOffset + parsed.buffer.byteLength
+  );
+  await uploadStore.set(blobKey, arrayBuf, {
     metadata: { contentType: parsed.mime }
   });
   return `/uploads/${blobKey}`;
@@ -134,7 +138,7 @@ export default async (req) => {
         const nameParam = (urlObj.searchParams.get('filename') || 'animation-qr.png').replace(/[^a-zA-Z0-9._-]/g, '_');
         headers['Content-Disposition'] = `attachment; filename="${nameParam}"`;
       }
-      return new Response(pngBuffer, { status: 200, headers });
+      return new Response(new Uint8Array(pngBuffer), { status: 200, headers });
     }
 
     // 4. Upload single image to Netlify Blobs (avoids 6MB multi-image function limit)
