@@ -235,12 +235,12 @@ function initThreeBase() {
 
   renderer = new THREE.WebGLRenderer({
     canvas,
-    antialias: false,
+    antialias: true,
     alpha: true,
     powerPreference: 'high-performance'
   });
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 
   // Multi-hue cosmic starfield (single draw call)
   const starCount = 520;
@@ -503,54 +503,54 @@ function getAsciiAtlasTexture() {
 
 function makeGiftTagTexture(label) {
   const canvas = document.createElement('canvas');
-  canvas.width = 360;
-  canvas.height = 128;
+  canvas.width = 512;
+  canvas.height = 180;
   const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, 360, 128);
+  ctx.clearRect(0, 0, 512, 180);
 
-  ctx.fillStyle = 'rgba(12, 12, 16, 0.94)';
+  ctx.fillStyle = 'rgba(14, 8, 14, 0.94)';
   ctx.beginPath();
-  ctx.roundRect(12, 12, 336, 104, 16);
+  ctx.roundRect(16, 16, 480, 148, 22);
   ctx.fill();
 
-  ctx.strokeStyle = 'rgba(226, 220, 228, 0.9)';
-  ctx.lineWidth = 4;
+  ctx.strokeStyle = 'rgba(232, 222, 230, 0.88)';
+  ctx.lineWidth = 4.5;
   ctx.stroke();
 
   // Eyelet circle
   ctx.beginPath();
-  ctx.arc(46, 64, 9, 0, Math.PI * 2);
+  ctx.arc(64, 90, 12, 0, Math.PI * 2);
   ctx.stroke();
 
-  ctx.fillStyle = '#f8f4f6';
-  ctx.font = '600 32px Consolas, "Courier New", monospace';
+  ctx.fillStyle = '#faf5f8';
+  ctx.font = '600 44px Consolas, "Courier New", monospace';
   ctx.textBaseline = 'middle';
   const text = (label || 'for you').trim().toLowerCase().slice(0, 16);
-  ctx.fillText(text, 76, 66);
+  ctx.fillText(text, 106, 92);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.generateMipmaps = false;
-  tex.minFilter = THREE.LinearFilter;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
   return tex;
 }
 
 let asciiPetalTex = null;
 function getPetalAsciiStripTexture() {
   if (asciiPetalTex) return asciiPetalTex;
-  // Tightly stacked crisp bold monospace rows filling the petal seamlessly (matches 00:00 of reference!)
-  const rows = 5;
+  const rows = 6;
   const canvas = document.createElement('canvas');
   canvas.width = 1024;
   canvas.height = 512;
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, 1024, 512);
   ctx.fillStyle = '#ffffff';
-  ctx.font = '700 84px Consolas, "Courier New", monospace';
+  ctx.font = '700 68px Consolas, "Courier New", monospace';
   ctx.textBaseline = 'middle';
   const phrase = 'besorynoeptfosmoolbhsulroseblushpeonybloomvelvetpetals';
   const rowH = canvas.height / rows;
-  const cols = 22;
+  const cols = 24;
   const step = canvas.width / cols;
   for (let r = 0; r < rows; r++) {
     const shift = (r * 11) % phrase.length;
@@ -563,8 +563,8 @@ function getPetalAsciiStripTexture() {
   asciiPetalTex.wrapS = THREE.RepeatWrapping;
   asciiPetalTex.wrapT = THREE.RepeatWrapping;
   asciiPetalTex.colorSpace = THREE.SRGBColorSpace;
-  asciiPetalTex.generateMipmaps = false;
-  asciiPetalTex.minFilter = THREE.LinearFilter;
+  asciiPetalTex.generateMipmaps = true;
+  asciiPetalTex.minFilter = THREE.LinearMipmapLinearFilter;
   asciiPetalTex.magFilter = THREE.LinearFilter;
   return asciiPetalTex;
 }
@@ -575,9 +575,9 @@ function makeBouquetHaloTexture() {
   canvas.height = 256;
   const ctx = canvas.getContext('2d');
   const g = ctx.createRadialGradient(128, 128, 2, 128, 128, 126);
-  g.addColorStop(0.0, 'rgba(255, 240, 248, 0.95)');
-  g.addColorStop(0.22, 'rgba(255, 130, 185, 0.55)');
-  g.addColorStop(0.55, 'rgba(255, 40, 120, 0.16)');
+  g.addColorStop(0.0, 'rgba(255, 224, 238, 0.72)');
+  g.addColorStop(0.28, 'rgba(225, 45, 110, 0.42)');
+  g.addColorStop(0.62, 'rgba(130, 14, 56, 0.14)');
   g.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 256, 256);
@@ -592,55 +592,74 @@ async function buildAsciiRoseBouquetScene(data) {
 
   const palettes = {
     pink: {
-      shadow: new THREE.Color(0.05, 0.002, 0.02),
-      core: new THREE.Color(0.76, 0.04, 0.30),
-      mid: new THREE.Color(0.96, 0.22, 0.54),
-      outer: new THREE.Color(1.0, 0.66, 0.84),
-      rim: new THREE.Color(1.0, 0.38, 0.68),
-      bud: new THREE.Color(0.68, 0.02, 0.22),
-      wrapHi: new THREE.Color(0.98, 0.96, 0.97),
-      wrapLo: new THREE.Color(0.58, 0.54, 0.55),
-      ribHi: new THREE.Color(1.0, 0.98, 0.98),
-      ribLo: new THREE.Color(0.62, 0.58, 0.58),
-      heart: '#ff2a7e',
-      aura: 'rgba(195, 20, 92, 0.36)',
-      glowHex: 0xff5a9d
+      shadow: new THREE.Color(0.05, 0.002, 0.022),
+      core: new THREE.Color(0.50, 0.022, 0.185),
+      mid: new THREE.Color(0.76, 0.095, 0.335),
+      outer: new THREE.Color(0.89, 0.35, 0.54),
+      rim: new THREE.Color(0.97, 0.64, 0.77),
+      bud: new THREE.Color(0.58, 0.02, 0.18),
+      innerWrapDark: new THREE.Color(0.11, 0.012, 0.045),
+      innerWrapLit: new THREE.Color(0.42, 0.075, 0.205),
+      leafDark: new THREE.Color(0.012, 0.088, 0.042),
+      leafMid: new THREE.Color(0.038, 0.225, 0.110),
+      leafBright: new THREE.Color(0.085, 0.375, 0.195),
+      wrapHi: new THREE.Color(0.76, 0.75, 0.80),
+      wrapLo: new THREE.Color(0.15, 0.14, 0.18),
+      ribHi: new THREE.Color(0.84, 0.83, 0.88),
+      ribLo: new THREE.Color(0.17, 0.16, 0.20),
+      heart: '#e83874',
+      bg: 'radial-gradient(circle at 50% 42%, rgba(98, 8, 38, 0.40) 0%, rgba(30, 2, 12, 0.68) 44%, rgba(9, 1, 4, 0.96) 74%, #020001 100%)',
+      fogHex: 0x090104,
+      glowHex: 0xc2255c
     },
     red: {
-      shadow: new THREE.Color(0.05, 0.002, 0.008),
-      core: new THREE.Color(0.72, 0.03, 0.12),
-      mid: new THREE.Color(0.94, 0.16, 0.26),
-      outer: new THREE.Color(1.0, 0.58, 0.66),
-      rim: new THREE.Color(1.0, 0.26, 0.34),
-      bud: new THREE.Color(0.58, 0.02, 0.08),
-      wrapHi: new THREE.Color(0.98, 0.94, 0.90),
-      wrapLo: new THREE.Color(0.58, 0.52, 0.50),
-      ribHi: new THREE.Color(1.0, 0.97, 0.93),
-      ribLo: new THREE.Color(0.64, 0.56, 0.52),
+      shadow: new THREE.Color(0.035, 0.002, 0.008),
+      core: new THREE.Color(0.46, 0.015, 0.058),
+      mid: new THREE.Color(0.74, 0.058, 0.145),
+      outer: new THREE.Color(0.90, 0.28, 0.36),
+      rim: new THREE.Color(0.98, 0.58, 0.66),
+      bud: new THREE.Color(0.36, 0.012, 0.045),
+      innerWrapDark: new THREE.Color(0.11, 0.010, 0.024),
+      innerWrapLit: new THREE.Color(0.38, 0.05, 0.11),
+      leafDark: new THREE.Color(0.012, 0.085, 0.040),
+      leafMid: new THREE.Color(0.036, 0.215, 0.105),
+      leafBright: new THREE.Color(0.082, 0.355, 0.185),
+      wrapHi: new THREE.Color(0.80, 0.77, 0.76),
+      wrapLo: new THREE.Color(0.15, 0.13, 0.14),
+      ribHi: new THREE.Color(0.88, 0.85, 0.84),
+      ribLo: new THREE.Color(0.18, 0.16, 0.17),
       heart: '#f0244a',
-      aura: 'rgba(175, 16, 40, 0.36)',
-      glowHex: 0xff4562
+      bg: 'radial-gradient(circle at 50% 42%, rgba(105, 6, 20, 0.38) 0%, rgba(34, 2, 7, 0.66) 44%, rgba(9, 1, 3, 0.96) 74%, #020001 100%)',
+      fogHex: 0x090103,
+      glowHex: 0xc81c3a
     },
     white: {
-      shadow: new THREE.Color(0.10, 0.09, 0.11),
-      core: new THREE.Color(0.60, 0.56, 0.62),
-      mid: new THREE.Color(0.86, 0.84, 0.88),
-      outer: new THREE.Color(1.0, 0.99, 1.0),
-      rim: new THREE.Color(1.0, 0.95, 0.99),
-      bud: new THREE.Color(0.52, 0.48, 0.54),
-      wrapHi: new THREE.Color(0.96, 0.94, 0.96),
-      wrapLo: new THREE.Color(0.56, 0.54, 0.56),
-      ribHi: new THREE.Color(1.0, 0.99, 1.0),
-      ribLo: new THREE.Color(0.64, 0.62, 0.64),
+      shadow: new THREE.Color(0.11, 0.10, 0.13),
+      core: new THREE.Color(0.42, 0.38, 0.44),
+      mid: new THREE.Color(0.72, 0.69, 0.74),
+      outer: new THREE.Color(0.92, 0.90, 0.94),
+      rim: new THREE.Color(1.0, 0.98, 1.0),
+      bud: new THREE.Color(0.36, 0.32, 0.38),
+      innerWrapDark: new THREE.Color(0.15, 0.13, 0.17),
+      innerWrapLit: new THREE.Color(0.38, 0.35, 0.40),
+      leafDark: new THREE.Color(0.016, 0.095, 0.050),
+      leafMid: new THREE.Color(0.045, 0.23, 0.12),
+      leafBright: new THREE.Color(0.095, 0.37, 0.20),
+      wrapHi: new THREE.Color(0.84, 0.83, 0.86),
+      wrapLo: new THREE.Color(0.18, 0.17, 0.21),
+      ribHi: new THREE.Color(0.92, 0.91, 0.94),
+      ribLo: new THREE.Color(0.22, 0.21, 0.25),
       heart: '#f6e0ea',
-      aura: 'rgba(195, 182, 200, 0.26)',
-      glowHex: 0xfbe8f4
+      bg: 'radial-gradient(circle at 50% 42%, rgba(110, 98, 124, 0.28) 0%, rgba(28, 22, 34, 0.60) 44%, rgba(9, 7, 13, 0.96) 74%, #020104 100%)',
+      fogHex: 0x08070b,
+      glowHex: 0xead8e8
     }
   };
 
   const themeKey = (data.custom?.bouquet_theme || 'pink').toLowerCase();
   const theme = palettes[themeKey] || palettes.pink;
-  document.body.style.background = `radial-gradient(circle at 50% 42%, ${theme.aura} 0%, transparent 54%), #000000`;
+  document.body.style.background = theme.bg;
+  scene.fog = new THREE.FogExp2(theme.fogHex, 0.011);
 
   const group = new THREE.Group();
   scene.add(group);
@@ -648,7 +667,7 @@ async function buildAsciiRoseBouquetScene(data) {
   const uniforms = {
     uTime: { value: 0 },
     uGlow: { value: 0 },
-    uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 1.6) },
+    uPixelRatio: { value: renderer.getPixelRatio() },
     uAtlas: { value: getAsciiAtlasTexture() },
     uPetalTex: { value: getPetalAsciiStripTexture() },
     uShadow: { value: theme.shadow },
@@ -660,73 +679,23 @@ async function buildAsciiRoseBouquetScene(data) {
   };
 
   // ------------------------------------------------------------------
-  // 1. REAL SCULPTED 3D ROSE PETAL MESHES (Depth-occluded + Curved ASCII)
+  // 1. SMOOTH SCULPTED 3D ROSE PETAL MESHES (Silky Beaded Velvet)
   // ------------------------------------------------------------------
   const rPos = [];
   const rNorm = [];
+  const rBudNorm = [];
   const rUv = [];
-  const rRowMeta = []; // x=colScale, y=rowScale, z=rowShift, w=whorlFrac
+  const rRowMeta = []; // x=cols, y=rows, z=rowShift, w=whorlFrac
   const rTiming = [];  // x=unlock, y=bloomDur, z=isHero(1/0), w=petalOrder
-  const rOrigin = [];  // local rose center in world coords (for scaling buds)
+  const rOrigin = [];  // bud coordinates
   const rIndices = [];
-  const roseCores = []; // track inner velvet core spheres so unbloomed buds don't peek early!
+  const roseCores = [];
 
   let vOffset = 0;
 
-  function appendPetal(centerVec, roseEuler, radius, ringR, phi, pWidth, pHeight, openTilt, budTilt, whorlFrac, unlockT, isHero, petalSeed, segU = 10, segV = 12) {
-    const cosP = Math.cos(phi);
-    const sinP = Math.sin(phi);
-    const qRose = new THREE.Quaternion().setFromEuler(roseEuler);
-
-    // Hinge base sits at rRing around the rose center
-    const baseLocal = new THREE.Vector3(ringR * cosP, ringR * sinP, -radius * (0.28 * (1 - whorlFrac) * 0.25 + 0.08 * whorlFrac));
-    const qSpin = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), phi - Math.PI * 0.5);
-    const qOpen = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), openTilt);
-    const qBud = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), budTilt);
-
-    const gridOpen = [];
-    const gridBud = [];
-    const colScale = Math.max(1.0, (pWidth / 1.15) * 1.05);
-    const rowScale = Math.max(0.75, (pHeight / 0.88) * 0.90);
-    const rowShift = (petalSeed * 0.173) % 1.0;
-
-    for (let iu = 0; iu <= segU; iu++) {
-      const u = iu / segU; // 0 = base, 1 = broad softly rounded rose petal lip
-      // Broad, lush, rounded rose petal (NO pointy lotus tip!)
-      const envW = Math.pow(Math.max(0, Math.sin(Math.PI * Math.min(0.84, 0.10 + 0.74 * u))), 0.42);
-      const ruffle = Math.pow(u, 2.0) * 0.025 * pHeight;
-
-      for (let iv = 0; iv <= segV; iv++) {
-        const v = -1 + 2 * (iv / segV);
-        const topCurve = -Math.pow(v * v, 1.35) * 0.15 * pHeight * u;
-        const lipWave = Math.sin(v * Math.PI * 2.0 + petalSeed * 2.1) * ruffle + topCurve;
-        const x = v * pWidth * 0.5 * envW;
-        const y = u * pHeight + lipWave;
-
-        // Cup curvature: sides (|v|=1) wrap INWARD (+Z around center), outer rim gracefully rolls OUTWARD (-Z)
-        const cupZOpen = (v * v) * pWidth * (0.24 + 0.14 * (1 - whorlFrac)) * Math.sin(u * Math.PI * 0.85)
-          - Math.pow(Math.max(0, u - 0.56) / 0.44, 1.85) * pHeight * (0.26 + 0.22 * whorlFrac);
-        const cupZBud = (v * v) * pWidth * 0.30 * Math.sin(u * Math.PI * 0.90)
-          + Math.pow(Math.max(0, u), 1.6) * pHeight * 0.26;
-
-        // Local coordinates after petal tilt + radial spin + rose orientation
-        const pO = new THREE.Vector3(x * 0.98, y, cupZOpen).applyQuaternion(qOpen).applyQuaternion(qSpin).add(baseLocal).applyQuaternion(qRose);
-        const pB = new THREE.Vector3(x * 0.52, y * 0.62, cupZBud).applyQuaternion(qBud).applyQuaternion(qSpin).add(baseLocal.clone().multiplyScalar(0.32)).applyQuaternion(qRose);
-
-        gridOpen.push(pO);
-        gridBud.push(pB);
-
-        rPos.push(centerVec.x + pO.x, centerVec.y + pO.y, centerVec.z + pO.z);
-        rOrigin.push(centerVec.x + pB.x, centerVec.y + pB.y, centerVec.z + pB.z);
-        rUv.push(iv / segV, u);
-        rRowMeta.push(colScale, rowScale, rowShift, whorlFrac);
-        rTiming.push(unlockT, isHero ? 1.8 : 1.75, isHero ? 1.0 : 0.0, petalSeed % 1);
-      }
-    }
-
-    // Compute smooth per-vertex normals from open grid
+  function computeSmoothGridNormals(grid, segU, segV) {
     const stride = segV + 1;
-    const normAcc = Array.from({ length: gridOpen.length }, () => new THREE.Vector3());
+    const acc = Array.from({ length: grid.length }, () => new THREE.Vector3());
     const e1 = new THREE.Vector3();
     const e2 = new THREE.Vector3();
     const fn = new THREE.Vector3();
@@ -736,65 +705,143 @@ async function buildAsciiRoseBouquetScene(data) {
         const b = a + 1;
         const c = a + stride;
         const d = c + 1;
-        e1.subVectors(gridOpen[b], gridOpen[a]);
-        e2.subVectors(gridOpen[c], gridOpen[a]);
+        e1.subVectors(grid[b], grid[a]);
+        e2.subVectors(grid[c], grid[a]);
         fn.crossVectors(e1, e2);
-        normAcc[a].add(fn); normAcc[b].add(fn); normAcc[c].add(fn);
-        e1.subVectors(gridOpen[d], gridOpen[b]);
-        e2.subVectors(gridOpen[c], gridOpen[b]);
+        acc[a].add(fn); acc[b].add(fn); acc[c].add(fn);
+        e1.subVectors(grid[d], grid[b]);
+        e2.subVectors(grid[c], grid[b]);
         fn.crossVectors(e1, e2);
-        normAcc[b].add(fn); normAcc[d].add(fn); normAcc[c].add(fn);
+        acc[b].add(fn); acc[d].add(fn); acc[c].add(fn);
+      }
+    }
+    for (let i = 0; i < acc.length; i++) {
+      if (acc[i].lengthSq() > 1e-10) acc[i].normalize();
+      else acc[i].set(0, 0, 1);
+    }
+    return acc;
+  }
 
+  function appendPetal(centerVec, roseEuler, radius, ringR, phi, pWidth, pHeight, openTilt, budTilt, whorlFrac, unlockT, isHero, petalSeed, segU = 16, segV = 20) {
+    const cosP = Math.cos(phi);
+    const sinP = Math.sin(phi);
+    const qRose = new THREE.Quaternion().setFromEuler(roseEuler);
+
+    const zBase = whorlFrac < 0.15 ? radius * 0.04 : -radius * (0.16 * (1 - whorlFrac) * 0.20 + 0.06 * whorlFrac);
+    const baseLocal = new THREE.Vector3(ringR * cosP, ringR * sinP, zBase);
+    const qSpin = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), phi - Math.PI * 0.5);
+    const qOpen = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), openTilt);
+    const qBud = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), budTilt);
+
+    const gridOpen = [];
+    const gridBud = [];
+    // Crisp silky crystal micro-beads matching the smooth embroidered rose texture
+    const cols = Math.max(18.0, pWidth * 24.0);
+    const rows = Math.max(14.0, pHeight * 24.0);
+    const rowShift = (petalSeed * 0.173) % 1.0;
+
+    for (let iu = 0; iu <= segU; iu++) {
+      const u = iu / segU;
+      // Broad cupped rose petal with soft organic edge ruffle
+      const envW = Math.pow(Math.max(0, Math.sin(Math.PI * Math.min(0.86, 0.12 + 0.74 * u))), 0.42);
+      const ruffle = Math.pow(u, 2.0) * 0.022 * pHeight;
+
+      for (let iv = 0; iv <= segV; iv++) {
+        const v = -1 + 2 * (iv / segV);
+        const topCurve = -Math.pow(v * v, 1.4) * 0.15 * pHeight * u;
+        const lipWave = Math.sin(v * Math.PI * 2.5 + petalSeed * 2.3) * ruffle + topCurve;
+        const x = v * pWidth * 0.5 * envW;
+        const y = u * pHeight + lipWave;
+
+        // Deep inner bowl + generous curled outer lip so every petal edge separates clearly
+        const cupZOpen = (v * v) * pWidth * (0.22 + 0.14 * (1 - whorlFrac)) * Math.sin(u * Math.PI * 0.85)
+          - Math.pow(Math.max(0, u - 0.56) / 0.44, 1.85) * pHeight * (0.25 + 0.22 * whorlFrac);
+        const cupZBud = (v * v) * pWidth * 0.30 * Math.sin(u * Math.PI * 0.90)
+          + Math.pow(Math.max(0, u), 1.65) * pHeight * 0.24;
+
+        const pO = new THREE.Vector3(x * 0.98, y, cupZOpen).applyQuaternion(qOpen).applyQuaternion(qSpin).add(baseLocal).applyQuaternion(qRose);
+        const pB = new THREE.Vector3(x * 0.54, y * 0.64, cupZBud).applyQuaternion(qBud).applyQuaternion(qSpin).add(baseLocal.clone().multiplyScalar(0.34)).applyQuaternion(qRose);
+
+        gridOpen.push(pO);
+        gridBud.push(pB);
+
+        rPos.push(centerVec.x + pO.x, centerVec.y + pO.y, centerVec.z + pO.z);
+        rOrigin.push(centerVec.x + pB.x, centerVec.y + pB.y, centerVec.z + pB.z);
+        rUv.push(iv / segV, u);
+        rRowMeta.push(cols, rows, rowShift, whorlFrac);
+        rTiming.push(unlockT, isHero ? 1.5 : 1.4, isHero ? 1.0 : 0.0, petalSeed % 1);
+      }
+    }
+
+    const normOpen = computeSmoothGridNormals(gridOpen, segU, segV);
+    const normBud = computeSmoothGridNormals(gridBud, segU, segV);
+    for (let i = 0; i < normOpen.length; i++) {
+      rNorm.push(normOpen[i].x, normOpen[i].y, normOpen[i].z);
+      rBudNorm.push(normBud[i].x, normBud[i].y, normBud[i].z);
+    }
+
+    const stride = segV + 1;
+    for (let iu = 0; iu < segU; iu++) {
+      for (let iv = 0; iv < segV; iv++) {
+        const a = iu * stride + iv;
+        const b = a + 1;
+        const c = a + stride;
+        const d = c + 1;
         rIndices.push(vOffset + a, vOffset + b, vOffset + c);
         rIndices.push(vOffset + b, vOffset + d, vOffset + c);
       }
     }
-    for (let i = 0; i < normAcc.length; i++) {
-      normAcc[i].normalize();
-      rNorm.push(normAcc[i].x, normAcc[i].y, normAcc[i].z);
-    }
     vOffset += gridOpen.length;
   }
 
-  function addLayeredRose(centerVec, radius, pitchX, yawY, unlockT, isHero, seedBase) {
-    // Tilt rose upward/forward toward camera cleanly
+  function addLayeredRose(centerVec, radius, pitchX, yawY, unlockT, isHero, seedBase, isBud = false) {
     const roseEuler = new THREE.Euler(-pitchX, yawY, 0, 'YXZ');
 
-    // Deep velvet dark core sphere inside spiral heart — only visible once rose begins blooming!
-    const coreGeo = new THREE.SphereGeometry(radius * 0.22, 14, 12);
-    const coreMat = new THREE.MeshBasicMaterial({ color: theme.shadow });
+    // Small rich ruby inner heart tucked behind central spiral petals (never poking out as a black hole!)
+    const coreGeo = new THREE.SphereGeometry(radius * (isBud ? 0.16 : 0.09), 16, 14);
+    const coreMat = new THREE.MeshBasicMaterial({ color: theme.core });
     const coreMesh = new THREE.Mesh(coreGeo, coreMat);
     coreMesh.position.copy(centerVec);
-    coreMesh.visible = isHero;
+    coreMesh.visible = true;
     group.add(coreMesh);
     roseCores.push({ mesh: coreMesh, unlockT });
 
-    const whorls = isHero
-      ? [
-          { count: 4, r: 0.03, w: 0.42, h: 0.48, open: 1.32, bud: 1.50, wf: 0.05 },
-          { count: 5, r: 0.09, w: 0.58, h: 0.56, open: 1.18, bud: 1.44, wf: 0.18 },
-          { count: 6, r: 0.16, w: 0.72, h: 0.64, open: 1.00, bud: 1.38, wf: 0.34 },
-          { count: 7, r: 0.24, w: 0.86, h: 0.72, open: 0.82, bud: 1.30, wf: 0.52 },
-          { count: 8, r: 0.33, w: 0.98, h: 0.78, open: 0.64, bud: 1.22, wf: 0.72 },
-          { count: 9, r: 0.42, w: 1.08, h: 0.84, open: 0.46, bud: 1.14, wf: 0.88 },
-          { count: 10, r: 0.51, w: 1.16, h: 0.88, open: 0.28, bud: 1.04, wf: 1.0 }
-        ]
-      : [
-          { count: 4, r: 0.04, w: 0.46, h: 0.50, open: 1.30, bud: 1.50, wf: 0.08 },
-          { count: 5, r: 0.12, w: 0.64, h: 0.60, open: 1.08, bud: 1.42, wf: 0.28 },
-          { count: 6, r: 0.21, w: 0.82, h: 0.70, open: 0.84, bud: 1.34, wf: 0.50 },
-          { count: 7, r: 0.32, w: 0.98, h: 0.78, open: 0.58, bud: 1.24, wf: 0.74 },
-          { count: 8, r: 0.43, w: 1.12, h: 0.86, open: 0.34, bud: 1.12, wf: 0.96 }
-        ];
+    let whorls;
+    if (isBud) {
+      whorls = [
+        { count: 3, r: 0.01, w: 0.44, h: 0.54, open: 1.50, bud: 1.56, wf: 0.06 },
+        { count: 4, r: 0.07, w: 0.62, h: 0.68, open: 1.32, bud: 1.48, wf: 0.28 },
+        { count: 5, r: 0.15, w: 0.78, h: 0.78, open: 1.12, bud: 1.40, wf: 0.58 },
+        { count: 5, r: 0.22, w: 0.86, h: 0.82, open: 0.94, bud: 1.32, wf: 0.86 }
+      ];
+    } else if (isHero) {
+      // Bold, distinct sculpted rose whorls (clear layered petals + tight spiral center!)
+      whorls = [
+        { count: 3, r: 0.002, w: 0.34, h: 0.38, open: 1.54, bud: 1.58, wf: 0.02 },
+        { count: 4, r: 0.028, w: 0.48, h: 0.50, open: 1.38, bud: 1.52, wf: 0.12 },
+        { count: 5, r: 0.085, w: 0.66, h: 0.62, open: 1.18, bud: 1.44, wf: 0.28 },
+        { count: 5, r: 0.165, w: 0.86, h: 0.74, open: 0.94, bud: 1.34, wf: 0.48 },
+        { count: 6, r: 0.265, w: 1.04, h: 0.84, open: 0.68, bud: 1.24, wf: 0.70 },
+        { count: 6, r: 0.385, w: 1.22, h: 0.94, open: 0.40, bud: 1.12, wf: 0.92 }
+      ];
+    } else {
+      whorls = [
+        { count: 3, r: 0.004, w: 0.36, h: 0.40, open: 1.54, bud: 1.58, wf: 0.03 },
+        { count: 4, r: 0.035, w: 0.52, h: 0.52, open: 1.36, bud: 1.50, wf: 0.16 },
+        { count: 5, r: 0.105, w: 0.72, h: 0.64, open: 1.12, bud: 1.42, wf: 0.38 },
+        { count: 5, r: 0.20, w: 0.92, h: 0.76, open: 0.82, bud: 1.32, wf: 0.66 },
+        { count: 6, r: 0.33, w: 1.16, h: 0.88, open: 0.48, bud: 1.18, wf: 0.94 }
+      ];
+    }
 
     let pCounter = seedBase;
     whorls.forEach((wl, wi) => {
-      const angOffset = wi * 0.68 + seedBase * 0.3;
-      const segU = isHero ? 10 : 7;
-      const segV = isHero ? 12 : 8;
+      const angOffset = wi * 0.72 + seedBase * 0.3;
+      const segU = isHero ? 18 : (isBud ? 12 : 14);
+      const segV = isHero ? 24 : (isBud ? 16 : 18);
       for (let i = 0; i < wl.count; i++) {
-        const phi = angOffset + (i / wl.count) * Math.PI * 2 + Math.sin(pCounter * 1.7) * 0.08;
-        const sizeJit = 0.94 + 0.12 * ((pCounter * 0.37) % 1);
+        const phi = angOffset + (i / wl.count) * Math.PI * 2 + Math.sin(pCounter * 1.7) * 0.06;
+        const sizeJit = 0.95 + 0.10 * ((pCounter * 0.37) % 1);
         appendPetal(
           centerVec,
           roseEuler,
@@ -806,7 +853,7 @@ async function buildAsciiRoseBouquetScene(data) {
           wl.open,
           wl.bud,
           wl.wf,
-          unlockT + wi * 0.09,
+          unlockT + wi * 0.05,
           isHero,
           pCounter * 0.137,
           segU,
@@ -817,22 +864,22 @@ async function buildAsciiRoseBouquetScene(data) {
     });
   }
 
-  // Exact 7-rose sculpted dome matching TurboCap_20261226_155801.mp4!
-  // Slightly compact radii expose the green foliage collar, V-neck wrapper & stems cleanly.
+  // Exact 6-rose dome + clearly visible lower-center ruby rosebud matching reference screenshot
   const roseDefs = [
-    { pos: new THREE.Vector3(0.0, 2.55, 1.25), r: 1.82, px: 0.66, py: 0.0, t: -10.0, hero: true },
-    { pos: new THREE.Vector3(-1.82, 4.18, -0.25), r: 1.36, px: 0.86, py: -0.32, t: 2.35, hero: false },
-    { pos: new THREE.Vector3(1.86, 4.12, -0.22), r: 1.36, px: 0.84, py: 0.32, t: 3.45, hero: false },
-    { pos: new THREE.Vector3(-2.38, 2.38, 0.20), r: 1.28, px: 0.76, py: -0.44, t: 4.45, hero: false },
-    { pos: new THREE.Vector3(2.38, 2.34, 0.20), r: 1.28, px: 0.76, py: 0.44, t: 5.45, hero: false },
-    { pos: new THREE.Vector3(0.03, 4.88, -0.78), r: 1.26, px: 0.92, py: 0.0, t: 6.45, hero: false },
-    { pos: new THREE.Vector3(0.02, 0.82, 1.02), r: 1.32, px: 0.62, py: 0.0, t: 7.45, hero: false }
+    { pos: new THREE.Vector3(0.0, 2.22, 1.24), r: 1.46, px: 0.56, py: 0.0, t: -10.0, hero: true, bud: false },
+    { pos: new THREE.Vector3(-1.54, 3.46, -0.05), r: 1.16, px: 0.74, py: -0.28, t: 0.15, hero: false, bud: false },
+    { pos: new THREE.Vector3(1.54, 3.44, -0.05), r: 1.16, px: 0.74, py: 0.28, t: 0.35, hero: false, bud: false },
+    { pos: new THREE.Vector3(0.0, 4.18, -0.58), r: 1.06, px: 0.86, py: 0.0, t: 0.55, hero: false, bud: false },
+    { pos: new THREE.Vector3(-2.02, 1.98, 0.22), r: 1.08, px: 0.68, py: -0.40, t: 0.75, hero: false, bud: false },
+    { pos: new THREE.Vector3(2.02, 1.96, 0.22), r: 1.08, px: 0.68, py: 0.40, t: 0.95, hero: false, bud: false },
+    { pos: new THREE.Vector3(0.0, 0.16, 1.46), r: 0.52, px: 0.54, py: 0.0, t: 1.15, hero: false, bud: true }
   ];
-  roseDefs.forEach((rd, idx) => addLayeredRose(rd.pos, rd.r, rd.px, rd.py, rd.t, rd.hero, idx * 17 + 3));
+  roseDefs.forEach((rd, idx) => addLayeredRose(rd.pos, rd.r, rd.px, rd.py, rd.t, rd.hero, idx * 17 + 3, rd.bud));
 
   const roseGeo = new THREE.BufferGeometry();
   roseGeo.setAttribute('position', new THREE.Float32BufferAttribute(rPos, 3));
   roseGeo.setAttribute('normal', new THREE.Float32BufferAttribute(rNorm, 3));
+  roseGeo.setAttribute('aBudNormal', new THREE.Float32BufferAttribute(rBudNorm, 3));
   roseGeo.setAttribute('uv', new THREE.Float32BufferAttribute(rUv, 2));
   roseGeo.setAttribute('aRowMeta', new THREE.Float32BufferAttribute(rRowMeta, 4));
   roseGeo.setAttribute('aTiming', new THREE.Float32BufferAttribute(rTiming, 4));
@@ -846,6 +893,7 @@ async function buildAsciiRoseBouquetScene(data) {
     depthWrite: true,
     transparent: false,
     vertexShader: `
+      attribute vec3 aBudNormal;
       attribute vec4 aRowMeta;
       attribute vec4 aTiming;
       attribute vec3 aBudPos;
@@ -856,10 +904,11 @@ async function buildAsciiRoseBouquetScene(data) {
       varying vec4 vMeta;
       varying float vVisible;
       varying float vBloom;
+      varying float vCamDist;
 
       float sstep(float e0, float e1, float x) {
         float t = clamp((x - e0) / max(0.0001, e1 - e0), 0.0, 1.0);
-        return t * t * (3.0 - 2.0 * t);
+        return t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
       }
 
       void main() {
@@ -867,23 +916,26 @@ async function buildAsciiRoseBouquetScene(data) {
         float dur = aTiming.y;
         float isHero = aTiming.z;
         float bloom = isHero > 0.5
-          ? (0.86 + 0.14 * sstep(0.0, 1.5, uTime))
+          ? (0.86 + 0.14 * sstep(0.0, 1.6, uTime))
           : sstep(unlockT, unlockT + dur, uTime);
-        float vis = isHero > 0.5 ? 1.0 : sstep(unlockT - 0.15, unlockT + 0.35, uTime);
+        float vis = isHero > 0.5 ? 1.0 : (0.72 + 0.28 * sstep(0.0, unlockT + 0.4, uTime));
 
         vec3 p = mix(aBudPos, position, bloom);
-        // Scale petals out slightly from zero when bud first appears
-        if (isHero < 0.5 && vis < 0.999) {
-          p = mix(aBudPos, p, 0.25 + 0.75 * vis);
+        if (isHero < 0.5 && bloom < 0.05) {
+          p = mix(aBudPos, p, 0.85 + 0.15 * vis);
         }
 
-        // Tiny gentle breathing sway
-        p.x += sin(uTime * 0.9 + position.y * 0.4) * 0.025;
+        // Ultra-gentle breathing breeze
+        p.x += sin(uTime * 0.75 + position.y * 0.36) * 0.02;
+        p.z += cos(uTime * 0.65 + position.x * 0.32) * 0.015;
 
+        vec3 n = normalize(mix(aBudNormal, normal, bloom));
         vec4 worldPos = modelMatrix * vec4(p, 1.0);
         vUv = uv;
-        vNormalW = normalize(mat3(modelMatrix) * normal);
-        vViewDir = normalize(cameraPosition - worldPos.xyz);
+        vNormalW = normalize(mat3(modelMatrix) * n);
+        vec3 toCam = cameraPosition - worldPos.xyz;
+        vCamDist = length(toCam);
+        vViewDir = toCam / max(0.0001, vCamDist);
         vMeta = aRowMeta;
         vVisible = vis;
         vBloom = bloom;
@@ -892,7 +944,6 @@ async function buildAsciiRoseBouquetScene(data) {
       }
     `,
     fragmentShader: `
-      uniform sampler2D uPetalTex;
       uniform vec3 uShadow;
       uniform vec3 uCore;
       uniform vec3 uMid;
@@ -906,61 +957,68 @@ async function buildAsciiRoseBouquetScene(data) {
       varying vec4 vMeta;
       varying float vVisible;
       varying float vBloom;
+      varying float vCamDist;
 
       void main() {
-        if (vVisible < 0.05) discard;
+        if (vVisible < 0.04) discard;
 
         float u = vUv.y;
         float v = vUv.x;
         float wf = vMeta.w;
 
-        // Flip normal cleanly for DoubleSide velvet illumination
         vec3 N = normalize(vNormalW);
         if (!gl_FrontFacing) N = -N;
 
-        vec3 keyDir = normalize(vec3(0.32, 0.72, 0.61));
-        vec3 fillDir = normalize(vec3(-0.55, 0.22, 0.80));
+        vec3 keyDir = normalize(vec3(0.24, 0.76, 0.60));
+        vec3 fillDir = normalize(vec3(-0.48, 0.22, 0.84));
         float ndK = max(0.0, dot(N, keyDir));
         float ndF = max(0.0, dot(N, fillDir));
-        float fresnel = pow(1.0 - max(0.0, dot(N, normalize(vViewDir))), 2.1);
+        float fresnel = pow(1.0 - max(0.0, dot(N, normalize(vViewDir))), 2.4);
 
-        // Ambient occlusion deep inside each petal cup crevice
-        float ao = smoothstep(0.05, 0.78, u);
-        float tipRim = smoothstep(0.72, 0.99, u);
-        float lit = clamp(0.24 + 0.48 * ndK + 0.26 * ndF + 0.32 * ao + 0.14 * wf, 0.0, 1.0);
+        // Strong per-petal depth gradient: deep wine crevices at base (u=0) -> luminous rose curl at tip (u=1)
+        float ao = smoothstep(0.06, 0.88, u);
+        float tipRim = smoothstep(0.74, 0.99, u);
+        float sideRim = smoothstep(0.84, 1.0, abs(v * 2.0 - 1.0));
+        // Deep jewel-ruby hearts transitioning into dusty-rose curled outer petals
+        float whorlRich = mix(0.58, 1.0, smoothstep(0.0, 0.85, wf));
+        float lit = clamp(0.04 + 0.26 * ndK + 0.08 * ndF + 0.50 * ao + 0.16 * wf, 0.0, 1.0);
 
-        // Rich velvety crimson-magenta palette (lush & glowing, NOT black & NOT washed pastel!)
-        vec3 baseCol = mix(uShadow, uCore, smoothstep(0.02, 0.46, lit));
-        baseCol = mix(baseCol, uMid, smoothstep(0.44, 0.76, lit));
-        baseCol = mix(baseCol, uOuter, smoothstep(0.74, 1.0, lit));
+        // Rich velvety burgundy -> ruby crimson -> rose pink palette
+        vec3 baseCol = mix(uShadow, uCore, smoothstep(0.05, 0.44, lit));
+        baseCol = mix(baseCol, uMid, smoothstep(0.42, 0.76, lit));
+        baseCol = mix(baseCol, uOuter, smoothstep(0.74, 1.0, lit) * whorlRich);
         baseCol = mix(uBud, baseCol, 0.35 + 0.65 * vBloom);
 
-        // Crisp curved ASCII monospace letters seamlessly wrapping every petal
-        vec2 texUv = vec2(v * vMeta.x + vMeta.z, u * vMeta.y + wf * 0.37);
-        float rawGlyph = texture2D(uPetalTex, texUv).a;
-        float glyph = smoothstep(0.14, 0.46, rawGlyph);
+        // Soft, luminous silky crystal micro-bead rows over velvety ruby-crimson cushion
+        float widthProfile = mix(0.52, 1.0, smoothstep(0.0, 0.55, u)) * (1.0 - 0.16 * smoothstep(0.80, 1.0, u));
+        float gx = (v - 0.5) * vMeta.x * widthProfile;
+        float gy = u * vMeta.y;
+        float rowIdx = floor(gy);
+        float gxStagger = gx + 0.5 * mod(rowIdx, 2.0);
+        vec2 cell = vec2(fract(gxStagger) - 0.5, fract(gy) - 0.5);
+        float dBead = length(cell);
 
-        // Lacy organic outer rim clipping so edge reads as glowing characters!
-        float edgeMask = 1.0;
-        if (u > 0.88) {
-          edgeMask = mix(1.0 - smoothstep(0.88, 1.0, u), 1.0, glyph);
-          if (edgeMask < 0.24) discard;
-        }
-        float sideFade = smoothstep(0.0, 0.04, v) * smoothstep(1.0, 0.96, v);
-        if (sideFade < 0.22 && glyph < 0.2) discard;
+        float aa = clamp(vCamDist * 0.011, 0.08, 0.26);
+        float bead = 1.0 - smoothstep(0.38 - aa, 0.38 + aa, dBead);
+        float beadPearl = exp(-dBead * dBead * 11.0);
 
-        // Rich deep crimson-velvet backing + bright glowing magenta/blush-white ASCII letters!
-        vec3 backing = mix(uShadow * 1.45, baseCol * (0.38 + 0.30 * ao), 0.35 + 0.65 * ao);
-        vec3 letterCol = mix(uCore * 1.25, mix(uMid * 1.15, uOuter, tipRim * 0.68 + fresnel * 0.25), 0.28 + 0.72 * lit);
-        letterCol += uRim * (fresnel * 0.36 + tipRim * 0.30);
+        // Rich velvet crimson backing (silky gradient, no harsh black zebra contrast)
+        float edgeGlow = clamp(tipRim * 0.95 + sideRim * 0.30, 0.0, 1.0);
+        vec3 backing = mix(uShadow * 0.95, baseCol * (0.32 + 0.30 * ao), 0.25 + 0.75 * ao);
+        vec3 beadCol = mix(uCore * 1.04, baseCol * 1.08, 0.24 + 0.76 * lit);
+        beadCol = mix(beadCol, uOuter, (0.12 + 0.58 * edgeGlow) * whorlRich);
+        beadCol += uRim * (beadPearl * (0.12 + 0.34 * edgeGlow * whorlRich) + fresnel * 0.20 * whorlRich);
 
-        vec3 col = mix(backing, letterCol, glyph * (0.88 + 0.12 * tipRim));
-        col += uOuter * tipRim * (0.12 + 0.20 * glyph);
+        // Luminous pearl-rose rim along the curled petal lip
+        float lipLine = smoothstep(0.90, 0.98, u);
+        beadCol = mix(beadCol, uRim, lipLine * 0.40 * whorlRich);
 
-        // Bloom glow flash pulse boosts luminous pink letters + subtle velvet warmth!
-        col += mix(uMid, vec3(1.0, 0.80, 0.92), 0.45) * (glyph * uGlow * 0.58 + uGlow * 0.12);
+        vec3 col = mix(backing, beadCol, bead * (0.68 + 0.32 * edgeGlow));
+        col += uRim * (tipRim * 0.11 + fresnel * 0.06);
 
-        col *= (0.50 + 0.50 * vVisible);
+        // Gentle velvety bloom pulse without blowing out highlights
+        col += mix(uMid, uRim, 0.40) * (bead * uGlow * 0.26 + uGlow * 0.05);
+        col *= (0.48 + 0.52 * vVisible);
 
         gl_FragColor = vec4(col, 1.0);
       }
@@ -971,251 +1029,266 @@ async function buildAsciiRoseBouquetScene(data) {
   group.add(roseMesh);
 
   // ------------------------------------------------------------------
-  // 2. DOT-MATRIX / ASCII WRAPPING HALO, CONE, STEMS, LEAVES & BOW
+  // 2. SOLID VELVET OCCLUSION LINER (tucked cleanly inside chalice silhouette)
+  // ------------------------------------------------------------------
+  const waistY = -3.12;
+  const topCupY = 0.65;
+  const botFlareY = -4.55;
+  function wrapHalfWidthAt(y) {
+    if (y >= waistY) {
+      const u = Math.max(0, Math.min(1, (y - waistY) / (topCupY - waistY)));
+      // Smooth rounded goblet curve tapering gently to hug the emerald leaves (zero stiff wings!)
+      const bell = Math.sin(u * Math.PI * 0.66);
+      return 0.54 + 2.02 * Math.pow(bell, 0.78);
+    }
+    const u = Math.max(0, Math.min(1, (waistY - y) / (waistY - botFlareY)));
+    return 0.54 + 0.40 * Math.pow(u, 0.85);
+  }
+  function wrapVEdgeAt(x) {
+    return waistY + 0.62 + 0.58 * Math.pow(Math.abs(x), 1.42);
+  }
+
+  const coneSegY = 32;
+  const coneSegX = 48;
+  const occPos = [];
+  const occIdx = [];
+  for (let iy = 0; iy <= coneSegY; iy++) {
+    const v = iy / coneSegY;
+    const y = topCupY - v * (topCupY - botFlareY);
+    const halfW = wrapHalfWidthAt(y) * 0.90;
+    for (let ix = 0; ix <= coneSegX; ix++) {
+      const theta = (ix / coneSegX) * Math.PI * 2;
+      const x = halfW * Math.sin(theta);
+      const z = halfW * 0.42 * Math.cos(theta);
+      const vEdgeY = wrapVEdgeAt(x);
+      if (z > 0.02 && y > waistY + 0.35 && y > vEdgeY) {
+        occPos.push(x, vEdgeY, z);
+      } else {
+        occPos.push(x, y, z);
+      }
+    }
+  }
+  for (let iy = 0; iy < coneSegY; iy++) {
+    for (let ix = 0; ix < coneSegX; ix++) {
+      const a = iy * (coneSegX + 1) + ix;
+      const b = a + 1;
+      const c = a + coneSegX + 1;
+      const d = c + 1;
+      occIdx.push(a, c, b, b, c, d);
+    }
+  }
+  const occGeo = new THREE.BufferGeometry();
+  occGeo.setAttribute('position', new THREE.Float32BufferAttribute(occPos, 3));
+  occGeo.setIndex(occIdx);
+  const occMat = new THREE.MeshBasicMaterial({
+    color: 0x090105,
+    side: THREE.DoubleSide
+  });
+  group.add(new THREE.Mesh(occGeo, occMat));
+
+  const bowY = -3.08;
+  const bowZ = 0.78;
+
+  // ------------------------------------------------------------------
+  // 3. HIGH-DENSITY BEADED CHALICE WRAP, BURGUNDY CUP, LEAVES & BOW
   // ------------------------------------------------------------------
   const pPos = [];
   const pCol = [];
-  const pChar = [];
   const pSize = [];
   const pUnlock = [];
   const pAlpha = [];
 
-  const charToIdx = (ch) => {
-    const code = ch.charCodeAt(0);
-    if (code >= 97 && code <= 122) return code - 97;
-    if (ch === '.') return 26;
-    if (ch === ':') return 27;
-    if (ch === '*') return 28;
-    return 29;
-  };
-  const matrixTokens = ['.', ':', '*', '+'];
-
-  function addDot(x, y, z, col, tok, sz, unl, alp) {
+  function addDot(x, y, z, col, sz, unl, alp) {
     pPos.push(x, y, z);
     pCol.push(col.r, col.g, col.b);
-    pChar.push(charToIdx(tok));
     pSize.push(sz);
     pUnlock.push(unl);
     pAlpha.push(alp);
   }
 
-  // A. Tall Rounded Lacy Back Wrapper Halo (brighter, crisper!)
-  const archCy = 2.25;
-  const archRx = 4.65;
-  const archRy = 4.65;
-  const nRibs = 50;
-  for (let ir = 0; ir < nRibs; ir++) {
-    const uRib = ir / (nRibs - 1);
-    const theta = -Math.PI * 0.56 + uRib * Math.PI * 1.12;
-    const pleatShade = 0.50 + 0.50 * Math.sin(ir * 1.35);
-    const col = theme.wrapLo.clone().lerp(theme.wrapHi, 0.42 + 0.55 * pleatShade);
-    for (let st = 0; st < 28; st++) {
-      const rr = 0.25 + (st / 27) * 0.75;
-      const x = Math.sin(theta) * archRx * rr;
-      const y = archCy + Math.cos(theta) * archRy * rr;
-      if (y < -2.6) continue;
-      const z = -2.15 + Math.cos(theta * 3.0) * 0.35 + rr * 0.45;
-      const isEdge = st === 27 || st === 26;
-      const edgeScallop = isEdge ? 0.12 * Math.sin(theta * 14) : 0;
-      addDot(
-        x * (1 + edgeScallop * 0.4),
-        y + edgeScallop,
-        z,
-        isEdge ? theme.wrapHi : col,
-        matrixTokens[(ir + st) % 3],
-        isEdge ? 16.0 : 12.2,
-        0.35 + 0.30 * rr,
-        isEdge ? 0.94 : 0.52 + 0.30 * pleatShade
-      );
+  // A. Deep Burgundy-Garnet Inner Bouquet Cup (fills entire upper cup smoothly out to the leaves!)
+  const collarRows = 42;
+  for (let ir = 0; ir < collarRows; ir++) {
+    const u = ir / (collarRows - 1);
+    const y = -2.35 + u * 3.85; // -2.35 up to +1.50
+    const radX = Math.max(0.45, (y >= waistY ? wrapHalfWidthAt(Math.min(topCupY, y)) * 0.96 : 0.55));
+    const radZ = 0.34 + 0.68 * Math.pow(u, 0.78);
+    const nDots = Math.max(24, Math.round(radX * 32));
+    for (let ic = 0; ic < nDots; ic++) {
+      const jit = ((ir * 17 + ic * 31) % 11) * 0.03 - 0.15;
+      const stagger = (ir % 2) * (0.5 / nDots);
+      const ang = -Math.PI * 0.85 + ((ic / (nDots - 1)) + stagger) * Math.PI * 1.70 + jit * 0.03;
+      const x = Math.sin(ang) * radX;
+      const z = Math.cos(ang) * radZ - 0.02;
+      if (z < -0.45) continue;
+      const shade = 0.18 + 0.56 * u + 0.18 * Math.sin(ang * 5.0 + ir * 0.4);
+      const col = theme.innerWrapDark.clone().lerp(theme.innerWrapLit, shade);
+      addDot(x, y, z, col, 6.2, 0.08 + 0.15 * u, 0.90);
     }
   }
-  // Scalloped crisp top lace edge around the arch
-  for (let i = 0; i < 120; i++) {
-    const theta = -Math.PI * 0.58 + (i / 119) * Math.PI * 1.16;
-    const x = Math.sin(theta) * archRx * 1.02;
-    const y = archCy + Math.cos(theta) * archRy * 1.02;
-    if (y < -1.0) continue;
-    addDot(x, y, -1.65, theme.wrapHi, '.:*'[i % 3], 15.0, 0.40, 0.92);
-  }
 
-  // B. Lower Hourglass Pleated Cone Wrapping Paper (dense sparkling silver-grey ribs!)
-  const waistY = -3.55;
-  const nConeRows = 48;
+  // B. Smoothly Blended Chalice Silver-Pearl Wrapper (even bead spacing, zero zipper edge stripes!)
+  const nConeRows = 112;
   for (let iy = 0; iy < nConeRows; iy++) {
     const v = iy / (nConeRows - 1);
-    const y = 0.65 - v * 7.75; // +0.65 down to -7.10
-    let halfW;
-    if (y >= waistY) {
-      const u = Math.max(0, (y - waistY) / (0.65 - waistY));
-      halfW = 0.78 + 3.55 * Math.pow(u, 0.86);
-    } else {
-      const u = Math.max(0, (waistY - y) / (waistY - (-7.10)));
-      halfW = 0.78 + 1.06 * Math.pow(u, 0.92);
-    }
-    const colsCount = Math.max(26, Math.round(halfW * 16));
+    const y = topCupY - v * (topCupY - botFlareY);
+    const halfW = wrapHalfWidthAt(y);
+    const isLowerFlare = y < waistY;
+    // Uniform arc-length bead density across front face so edges never look striped
+    const colsCount = Math.max(48, Math.round(halfW * 38));
     for (let ic = 0; ic < colsCount; ic++) {
-      const uAngle = ic / (colsCount - 1);
-      const theta = -Math.PI * 0.92 + uAngle * Math.PI * 1.84;
-      const x = halfW * Math.sin(theta);
-      const z = halfW * 0.36 * Math.cos(theta);
+      const stagger = (iy % 2) * 0.5;
+      const jit = ((iy * 13 + ic * 29) % 9) * 0.04 - 0.16;
+      const sNorm = -1 + 2 * ((ic + stagger + jit * 0.25) / colsCount);
+      const theta = Math.asin(Math.max(-0.995, Math.min(0.995, sNorm)));
+      const foldWave = Math.sin(theta * 8.0 + y * 0.42);
+      const pleatR = 1.0 + 0.022 * foldWave;
+      const x = halfW * pleatR * Math.sin(theta);
+      const z = halfW * 0.42 * pleatR * Math.cos(theta);
 
-      // Clean dramatic V-neck cutout in front above the waist revealing green stems!
-      if (z > 0.05 && y > waistY + 0.35) {
-        const vEdgeY = waistY + 0.65 + Math.abs(x) * 0.92;
-        if (y > vEdgeY) continue;
+      const vEdgeY = wrapVEdgeAt(x);
+      if (z > 0.02 && y > waistY + 0.35 && y > vEdgeY) continue;
+
+      const frontBias = Math.min(1, Math.max(0.18, 0.44 + 0.56 * Math.cos(theta)));
+      const fold = 0.5 + 0.5 * foldWave;
+      const shade = 0.56 * frontBias + 0.44 * fold;
+
+      let c;
+      let alp;
+      if (isLowerFlare) {
+        const fadeDown = 1.0 - Math.max(0, (waistY - y) / (waistY - botFlareY)) * 0.65;
+        c = theme.wrapLo.clone().lerp(theme.wrapHi, shade * 0.44 * fadeDown);
+        alp = (0.48 + 0.28 * frontBias) * fadeDown;
+      } else {
+        // Smooth vertical & rim blend from deep burgundy upper cup into luminous silver-pearl wrap
+        const hNorm = Math.min(1.0, Math.max(0.0, (topCupY - y) / (topCupY - waistY)));
+        const silverFrac = Math.pow(hNorm, 0.72);
+        const silverCol = theme.wrapLo.clone().lerp(theme.wrapHi, shade);
+        const rimTint = theme.innerWrapDark.clone().lerp(theme.innerWrapLit, 0.45 + 0.40 * shade);
+        c = rimTint.lerp(silverCol, silverFrac);
+        alp = (0.62 + 0.28 * frontBias) * (0.45 + 0.55 * silverFrac);
       }
-
-      const fold = 0.5 + 0.5 * Math.sin(theta * 7.0 + y * 0.55);
-      const frontBias = Math.min(1, Math.max(0.28, 0.50 + 0.50 * (z / Math.max(0.4, halfW * 0.36))));
-      const shade = 0.50 * frontBias + 0.50 * fold;
-      const c = theme.wrapLo.clone().lerp(theme.wrapHi, shade);
-      const isVEdge = z > 0.05 && y > waistY + 0.35 && Math.abs(y - (waistY + 0.65 + Math.abs(x) * 0.92)) < 0.25;
+      const isVEdge = !isLowerFlare && z > 0.02 && y > waistY + 0.35 && Math.abs(y - vEdgeY) < 0.13;
       addDot(
         x,
         y,
         z,
         isVEdge ? theme.wrapHi : c,
-        matrixTokens[(iy + ic) % matrixTokens.length],
-        isVEdge ? 16.2 : 14.2,
-        0.30 + 0.40 * Math.max(0, (y - waistY) / 4.2),
-        isVEdge ? 0.98 : 0.72 + 0.26 * frontBias
+        isVEdge ? 6.2 : 5.4,
+        0.10 + 0.16 * Math.max(0, (y - waistY) / 3.8),
+        isVEdge ? 0.86 : alp
       );
     }
   }
 
-  // C. Converging Classic Forest-Emerald Stems inside V-neck wrapper
-  const stemDark = new THREE.Color(0.05, 0.28, 0.15);
-  const stemMid = new THREE.Color(0.10, 0.46, 0.26);
-  const stemBright = new THREE.Color(0.18, 0.66, 0.38);
-  const stemTargets = [
-    [-2.8, 2.0, -0.2], [-1.9, 3.6, -0.5], [-1.0, 3.0, -0.1], [0.0, 2.4, 0.4],
-    [1.0, 3.0, -0.1], [1.9, 3.6, -0.5], [2.8, 2.0, -0.2], [-1.6, 0.5, 0.55],
-    [1.6, 0.5, 0.55], [-0.65, 0.1, 0.65], [0.65, 0.1, 0.65]
-  ];
-  stemTargets.forEach(([tx, ty, tz], si) => {
-    for (let st = 0; st < 32; st++) {
-      const u = st / 31;
-      const sx = (tx * 0.14) * (1 - u) + tx * u + Math.sin(u * Math.PI) * (si % 2 ? 0.16 : -0.16);
-      const sy = waistY * (1 - u) + ty * u;
-      const sz = (0.45) * (1 - u) + tz * u;
-      const sc = stemDark.clone().lerp(stemBright, 0.3 + 0.6 * u);
-      addDot(sx, sy, sz, sc, st % 2 ? ':' : '*', 13.8, 0.3, 0.94);
-      addDot(sx + 0.08, sy, sz + 0.05, stemMid, '.', 12.2, 0.3, 0.86);
-    }
-  });
-
-  // D. Lush Emerald Foliage Leaves hugging cone rim & Dome Calyx Rosettes
-  function addLeafBlade(bx, by, bz, ang, len, wid, unl) {
+  // C. Compact Emerald Serrated Rose Foliage tucked naturally around the rose dome & chalice rim
+  function addLeafBlade(bx, by, bz, ang, len, wid, tiltZ, unl) {
     const ca = Math.cos(ang), sa = Math.sin(ang);
-    for (let iu = 0; iu < 11; iu++) {
-      const u = (iu + 0.5) / 11;
-      const halfSpan = Math.sin(u * Math.PI) * wid;
-      const nv = Math.max(3, Math.round(halfSpan * 10));
+    const rowsU = 13;
+    for (let iu = 0; iu < rowsU; iu++) {
+      const u = (iu + 0.35) / rowsU;
+      const serrate = 1.0 + 0.12 * Math.sin(u * Math.PI * 10.0);
+      const halfSpan = Math.pow(Math.sin(u * Math.PI), 0.72) * wid * serrate;
+      const nv = Math.max(4, Math.round(halfSpan * 20));
       for (let iv = 0; iv < nv; iv++) {
         const v = nv === 1 ? 0 : -1 + 2 * (iv / (nv - 1));
         const lx = v * halfSpan;
         const ly = u * len;
         const wx = bx + lx * ca - ly * sa;
         const wy = by + lx * sa + ly * ca;
-        const wz = bz + (1 - v * v) * 0.18 - u * 0.10;
-        const shade = 0.28 + 0.72 * (0.45 * u + 0.55 * (1 - Math.abs(v)));
-        const c = stemDark.clone().lerp(stemBright, shade);
-        addDot(wx, wy, wz, c, matrixTokens[(iu + iv) % 3], 14.2, unl, 0.95);
+        const wz = bz + (1 - v * v) * 0.12 + u * tiltZ;
+        const vein = Math.exp(-v * v * 12.0) * 0.22;
+        const shade = Math.min(1.0, 0.16 + 0.52 * u + 0.24 * (1 - Math.abs(v)) + vein);
+        const c = theme.leafDark.clone().lerp(theme.leafMid, Math.min(1, shade * 1.15));
+        const cLit = c.lerp(theme.leafBright, Math.max(0, shade - 0.45) * 1.35);
+        addDot(wx, wy, wz, cLit, 5.5, unl, 0.94);
       }
     }
   }
 
-  // Symmetrical rose leaf collar framing left, right & lower edges (clearly outside compact roses!)
-  const leafAngles = [
-    [-2.4, -0.5, 0.85, 0.95, 2.05], [-2.8, 0.2, 0.55, 0.80, 2.15], [-3.2, 1.2, 0.15, 0.62, 2.05],
-    [-3.5, 2.3, -0.35, 0.45, 1.95], [-1.9, -1.1, 0.98, 1.18, 1.85], [-1.1, -1.3, 1.02, 1.40, 1.7],
-    [2.4, -0.5, 0.85, -0.95, 2.05], [2.8, 0.2, 0.55, -0.80, 2.15], [3.2, 1.2, 0.15, -0.62, 2.05],
-    [3.5, 2.3, -0.35, -0.45, 1.95], [1.9, -1.1, 0.98, -1.18, 1.85], [1.1, -1.3, 1.02, -1.40, 1.7],
-    [-2.9, 3.7, -0.65, 0.35, 1.75], [2.9, 3.7, -0.65, -0.35, 1.75],
-    [-1.4, 5.1, -1.0, 0.18, 1.65], [1.4, 5.1, -1.0, -0.18, 1.65], [0.0, 5.4, -1.1, 0.0, 1.6]
+  // Natural emerald leaves peeking gracefully out around left/right roses & cradling the lower dome
+  const leafDefs = [
+    [-1.78, 0.22, 0.62, 0.98, 0.96, 0.35, 0.06],
+    [-2.25, 0.75, 0.42, 0.82, 1.02, 0.36, 0.0],
+    [-2.62, 1.38, 0.18, 0.64, 0.96, 0.34, -0.06],
+    [-2.74, 2.08, -0.06, 0.46, 0.92, 0.33, -0.10],
+    [-2.42, 2.86, -0.22, 0.30, 0.86, 0.31, -0.14],
+    [-1.82, 3.68, -0.35, 0.20, 0.78, 0.28, -0.16],
+    [-1.18, 0.28, 0.88, 0.86, 0.80, 0.30, 0.10],
+    [-0.78, -0.16, 0.88, 1.14, 0.76, 0.29, 0.10],
+    [1.78, 0.22, 0.62, -0.98, 0.96, 0.35, 0.06],
+    [2.25, 0.75, 0.42, -0.82, 1.02, 0.36, 0.0],
+    [2.62, 1.38, 0.18, -0.64, 0.96, 0.34, -0.06],
+    [2.74, 2.08, -0.06, -0.46, 0.92, 0.33, -0.10],
+    [2.42, 2.86, -0.22, -0.30, 0.86, 0.31, -0.14],
+    [1.82, 3.68, -0.35, -0.20, 0.78, 0.28, -0.16],
+    [1.18, 0.28, 0.88, -0.86, 0.80, 0.30, 0.10],
+    [0.78, -0.16, 0.88, -1.14, 0.76, 0.29, 0.10],
+    [-0.48, 0.22, 1.10, 0.60, 0.66, 0.26, 0.12],
+    [0.48, 0.22, 1.10, -0.60, 0.66, 0.26, 0.12]
   ];
-  leafAngles.forEach(([x, y, z, a, len], idx) => {
-    addLeafBlade(x, y, z, a, len, 0.58, 0.4 + 0.25 * (idx / leafAngles.length));
-    addLeafBlade(x, y, z - 0.08, a + (x < 0 ? 0.34 : -0.34), len * 0.85, 0.48, 0.45);
+  leafDefs.forEach(([x, y, z, a, len, wid, tz], idx) => {
+    addLeafBlade(x, y, z, a, len, wid, tz, 0.10 + 0.14 * (idx / leafDefs.length));
   });
 
-  // Small dark emerald rosette buds dotting the upper dome halo (matches 00:01-00:02!)
-  const budCount = 15;
-  for (let b = 0; b < budCount; b++) {
-    const theta = -Math.PI * 0.56 + (b / (budCount - 1)) * Math.PI * 1.12;
-    const rx = Math.sin(theta) * (archRx * 0.88);
-    const ry = archCy + Math.cos(theta) * (archRy * 0.88);
-    if (ry < 0.2) continue;
-    const rz = -1.55;
-    for (let k = 0; k < 28; k++) {
-      const a = (k / 28) * Math.PI * 2;
-      const rad = 0.08 + (k % 3) * 0.13;
-      addDot(rx + Math.cos(a) * rad, ry + Math.sin(a) * rad, rz + (1 - rad) * 0.15, k % 2 ? stemBright : stemMid, '*', 13.4, 0.38, 0.94);
-    }
-  }
-
-  // E. Plump Sculpted Silver-Cream Satin Ribbon Bow + Glowing Center Knot + Wide Flowing Tails
-  const bowY = -3.48;
-  const bowZ = 1.18;
-  // Two plump sculpted loops with rounded thickness & inner-fold crease shadow
+  // D. Delicate Translucent-Dark & Pearl-Silver Beaded Ribbon Bow + Short Soft Tails
   for (const side of [-1, 1]) {
-    const steps = 64;
+    const steps = 170;
     for (let it = 0; it < steps; it++) {
       const u = it / (steps - 1);
       const tAng = u * Math.PI * 2;
-      // Classic rounded teardrop satin bow loop
-      const lx = side * (0.20 + 2.08 * Math.pow(Math.sin(tAng * 0.5), 0.82));
-      const ly = bowY + Math.sin(tAng) * (0.72 + 0.16 * Math.sin(tAng * 0.5));
-      const isFront = Math.cos(tAng) > -0.15;
-      const lz = bowZ + (isFront ? 0.32 : -0.05) + Math.sin(tAng * 0.5) * 0.18;
-      // Plump ribbon band width (wider on outer curve, pinched at center knot)
-      const bandW = 0.16 + 0.24 * Math.pow(Math.sin(tAng * 0.5), 0.65);
-      for (let ws = -3; ws <= 3; ws++) {
-        const wf = ws / 3;
-        const innerFold = isFront ? 1.0 : 0.42;
-        const edgeHi = 1.0 - Math.abs(wf) * 0.42;
-        const shade = Math.min(1, innerFold * (0.58 + 0.42 * edgeHi));
+      const lx = side * (0.12 + 1.48 * Math.pow(Math.sin(tAng * 0.5), 0.86));
+      const ly = bowY - 0.08 * Math.sin(tAng * 0.5) + Math.sin(tAng) * (0.40 + 0.08 * Math.sin(tAng * 0.5));
+      const isFront = Math.cos(tAng) > -0.10;
+      const lz = bowZ + (isFront ? 0.18 : 0.02) + Math.sin(tAng * 0.5) * 0.08;
+      const bandW = 0.07 + 0.13 * Math.pow(Math.sin(tAng * 0.5), 0.72);
+      for (let ws = -4; ws <= 4; ws++) {
+        const wf = (ws + ((it % 2) * 0.35 - 0.175)) / 4;
+        const innerFold = isFront ? 1.0 : 0.30;
+        const isEdge = Math.abs(wf) > 0.74;
+        const edgeBead = isEdge ? 0.96 : (0.20 + 0.18 * (1.0 - Math.abs(wf)));
+        const shade = Math.min(1, innerFold * edgeBead);
         const rc = theme.ribLo.clone().lerp(theme.ribHi, shade);
         addDot(
           lx,
           ly + wf * bandW,
-          lz - Math.abs(wf) * 0.08,
+          lz - Math.abs(wf) * 0.04,
           rc,
-          matrixTokens[(it + ws + 6) % 3],
-          12.8,
-          0.6,
-          isFront ? 0.94 : 0.56
+          isEdge ? 5.6 : 4.6,
+          0.18,
+          isFront ? (isEdge ? 0.92 : 0.54) : 0.34
         );
       }
     }
-    // Wide graceful curved flowing ribbon tails extending past wrapper bottom
-    for (let is = 0; is < 46; is++) {
-      const u = is / 45;
-      const cxT = side * (0.26 + 1.38 * Math.pow(u, 1.08)) + Math.sin(u * 3.8) * 0.08 * side;
-      const cyT = bowY - 0.18 - u * 4.05;
-      const halfTail = 0.22 + 0.12 * u;
+    const tailSteps = 72;
+    for (let is = 0; is < tailSteps; is++) {
+      const u = is / (tailSteps - 1);
+      const cxT = side * (0.14 + 0.62 * Math.pow(u, 1.05)) + Math.sin(u * 3.0) * 0.04 * side;
+      const cyT = bowY - 0.10 - u * 1.48;
+      const halfTail = 0.12 + 0.08 * u;
       for (let ws = -3; ws <= 3; ws++) {
-        const wf = ws / 3;
+        const wf = (ws + ((is % 2) * 0.3 - 0.15)) / 3;
         const x = cxT + wf * halfTail;
-        const z = bowZ + 0.32 - u * 0.24 + Math.sin(u * 5.0) * 0.08;
-        const shade = 0.58 + 0.42 * (1 - Math.abs(wf) * 0.72);
-        const rc = theme.ribLo.clone().lerp(theme.ribHi, shade);
-        addDot(x, cyT, z, rc, matrixTokens[(is + Math.abs(ws)) % 3], 12.6, 0.65, 0.92 * (1 - 0.1 * u));
+        const z = bowZ + 0.16 - u * 0.10;
+        const isEdge = Math.abs(wf) > 0.66;
+        const rc = theme.ribLo.clone().lerp(theme.ribHi, isEdge ? 0.62 : 0.16);
+        addDot(x, cyT, z, rc, isEdge ? 5.0 : 4.3, 0.22, (isEdge ? 0.70 : 0.40) * (1 - 0.42 * u));
       }
     }
   }
-  // Center pinched luminous oval knot (smooth, NOT a square block!)
   for (let kx = -4; kx <= 4; kx++) {
     for (let ky = -3; ky <= 3; ky++) {
-      if ((kx * kx) / 17 + (ky * ky) / 10 > 1.0) continue;
-      addDot(kx * 0.095, bowY + ky * 0.09, bowZ + 0.48 - (kx * kx + ky * ky) * 0.008, theme.ribHi, '*', 13.8, 0.55, 0.98);
+      const r2 = (kx * kx) / 17 + (ky * ky) / 10;
+      if (r2 > 1.0) continue;
+      const kShade = 0.42 + 0.48 * (1.0 - r2);
+      const kc = theme.ribLo.clone().lerp(theme.ribHi, kShade);
+      addDot(kx * 0.048, bowY + ky * 0.048, bowZ + 0.24 - r2 * 0.04, kc, 5.4, 0.18, 0.92);
     }
   }
 
   const ptsGeo = new THREE.BufferGeometry();
   ptsGeo.setAttribute('position', new THREE.Float32BufferAttribute(pPos, 3));
   ptsGeo.setAttribute('aColor', new THREE.Float32BufferAttribute(pCol, 3));
-  ptsGeo.setAttribute('aChar', new THREE.Float32BufferAttribute(pChar, 1));
   ptsGeo.setAttribute('aSize', new THREE.Float32BufferAttribute(pSize, 1));
   ptsGeo.setAttribute('aUnlock', new THREE.Float32BufferAttribute(pUnlock, 1));
   ptsGeo.setAttribute('aAlpha', new THREE.Float32BufferAttribute(pAlpha, 1));
@@ -1226,7 +1299,6 @@ async function buildAsciiRoseBouquetScene(data) {
     depthWrite: false,
     vertexShader: `
       attribute vec3 aColor;
-      attribute float aChar;
       attribute float aSize;
       attribute float aUnlock;
       attribute float aAlpha;
@@ -1234,42 +1306,36 @@ async function buildAsciiRoseBouquetScene(data) {
       uniform float uPixelRatio;
       varying vec3 vColor;
       varying float vAlpha;
-      varying float vChar;
 
       float sstep(float e0, float e1, float x) {
         float t = clamp((x - e0) / max(0.0001, e1 - e0), 0.0, 1.0);
-        return t * t * (3.0 - 2.0 * t);
+        return t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
       }
 
       void main() {
-        float vis = sstep(aUnlock, aUnlock + 0.75, uTime);
+        float vis = sstep(aUnlock, aUnlock + 0.85, uTime);
         vColor = aColor;
         vAlpha = aAlpha * vis;
-        vChar = aChar;
         vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
         gl_Position = projectionMatrix * mvPos;
-        gl_PointSize = aSize * uPixelRatio * (16.5 / max(1.0, -mvPos.z));
+        gl_PointSize = aSize * uPixelRatio * (17.0 / max(1.0, -mvPos.z));
       }
     `,
     fragmentShader: `
-      uniform sampler2D uAtlas;
       uniform float uGlow;
       varying vec3 vColor;
       varying float vAlpha;
-      varying float vChar;
 
       void main() {
-        if (vAlpha < 0.03) discard;
-        float col = mod(floor(vChar + 0.5), 8.0);
-        float row = floor(floor(vChar + 0.5) / 8.0);
-        vec2 uv = vec2(
-          (col + gl_PointCoord.x) / 8.0,
-          1.0 - (row + gl_PointCoord.y) / 4.0
-        );
-        float gAlpha = texture2D(uAtlas, uv).a;
-        if (gAlpha < 0.08) discard;
-        vec3 colOut = mix(vColor, vec3(1.0, 0.96, 0.98), uGlow * 0.42);
-        gl_FragColor = vec4(colOut, gAlpha * vAlpha);
+        if (vAlpha < 0.02) discard;
+        vec2 p = gl_PointCoord - vec2(0.5);
+        float r = length(p);
+        if (r > 0.5) discard;
+        // Smooth silky 3D pearl/crystal bead falloff with soft top-left specular
+        float soft = smoothstep(0.50, 0.14, r);
+        float spec = smoothstep(0.24, 0.0, length(p - vec2(-0.10, -0.10))) * 0.22;
+        vec3 colOut = vColor + vec3(spec) + vColor * uGlow * 0.24;
+        gl_FragColor = vec4(colOut, soft * vAlpha);
       }
     `
   });
@@ -1278,37 +1344,37 @@ async function buildAsciiRoseBouquetScene(data) {
   group.add(bouquetPoints);
 
   // ------------------------------------------------------------------
-  // 3. SOFT ADDITIVE BLOOM HALOS (pulsing dramatically at ~11s!)
+  // 4. SOFT ADDITIVE BLOOM HALOS
   // ------------------------------------------------------------------
   const haloTex = makeBouquetHaloTexture();
   const bouquetGlowMat = new THREE.SpriteMaterial({
     map: haloTex,
     color: theme.glowHex,
     transparent: true,
-    opacity: 0.24,
+    opacity: 0.22,
     blending: THREE.AdditiveBlending,
     depthWrite: false
   });
   const bouquetGlow = new THREE.Sprite(bouquetGlowMat);
-  bouquetGlow.position.set(0, 2.35, -1.8);
-  bouquetGlow.scale.set(14.5, 13.5, 1);
+  bouquetGlow.position.set(0, 2.25, -1.8);
+  bouquetGlow.scale.set(14.0, 13.0, 1);
   group.add(bouquetGlow);
 
   const bowGlowMat = new THREE.SpriteMaterial({
     map: haloTex,
-    color: 0xfff0f6,
+    color: 0xffeef6,
     transparent: true,
-    opacity: 0.14,
+    opacity: 0.10,
     blending: THREE.AdditiveBlending,
     depthWrite: false
   });
   const bowGlow = new THREE.Sprite(bowGlowMat);
-  bowGlow.position.set(0, bowY, bowZ + 0.55);
-  bowGlow.scale.set(4.5, 3.2, 1);
+  bowGlow.position.set(0, bowY, bowZ + 0.45);
+  bowGlow.scale.set(4.0, 2.6, 1);
   group.add(bowGlow);
 
   // ------------------------------------------------------------------
-  // 4. HANGING 3D GIFT TAG ("o  for you") attached to bow knot
+  // 5. HANGING 3D GIFT TAG ("o  for you") attached to bow knot
   // ------------------------------------------------------------------
   const tagName = data.custom?.tag_name || (data.uuid === 'demo' ? 'for you' : data.customer_name) || 'for you';
   const tagMat = new THREE.MeshBasicMaterial({
@@ -1316,33 +1382,33 @@ async function buildAsciiRoseBouquetScene(data) {
     transparent: true,
     side: THREE.DoubleSide
   });
-  const tagMesh = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.12), tagMat);
-  tagMesh.position.set(2.55, -5.05, bowZ + 0.42);
-  tagMesh.rotation.z = -0.36;
+  const tagMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.15, 0.76), tagMat);
+  tagMesh.position.set(1.85, -4.15, bowZ + 0.34);
+  tagMesh.rotation.z = -0.32;
   tagMesh.visible = false;
   group.add(tagMesh);
 
   const cordGeo = new THREE.BufferGeometry().setFromPoints([
-    new THREE.Vector3(0.05, bowY - 0.05, bowZ + 0.45),
-    new THREE.Vector3(1.26, -4.56, bowZ + 0.45)
+    new THREE.Vector3(0.05, bowY - 0.05, bowZ + 0.28),
+    new THREE.Vector3(0.95, -3.84, bowZ + 0.30)
   ]);
-  const cordLine = new THREE.Line(cordGeo, new THREE.LineBasicMaterial({ color: 0xeee8f0, transparent: true, opacity: 0.95 }));
+  const cordLine = new THREE.Line(cordGeo, new THREE.LineBasicMaterial({ color: 0xe6e0ea, transparent: true, opacity: 0.90 }));
   cordLine.visible = false;
   group.add(cordLine);
 
   // ------------------------------------------------------------------
-  // 5. CURVED 3D ASCII FLOATING ROSE PETALS
+  // 6. SILKY CURVED 3D FLOATING ROSE PETALS
   // ------------------------------------------------------------------
-  const chipGeo = new THREE.PlaneGeometry(0.68, 0.86, 5, 6);
+  const chipGeo = new THREE.PlaneGeometry(0.60, 0.76, 10, 12);
   const cAttr = chipGeo.attributes.position;
   for (let i = 0; i < cAttr.count; i++) {
     const px = cAttr.getX(i);
     const py = cAttr.getY(i);
-    const u = Math.max(0, Math.min(1, (py + 0.43) / 0.86));
-    const v = px / 0.34;
-    const wEnv = Math.pow(Math.max(0, Math.sin(Math.PI * Math.min(0.92, 0.14 + 0.78 * u))), 0.55);
+    const u = Math.max(0, Math.min(1, (py + 0.38) / 0.76));
+    const v = px / 0.30;
+    const wEnv = Math.pow(Math.max(0, Math.sin(Math.PI * Math.min(0.92, 0.14 + 0.78 * u))), 0.50);
     cAttr.setX(i, px * wEnv);
-    cAttr.setZ(i, (v * v) * 0.14 * Math.sin(u * Math.PI) - Math.pow(u, 2.2) * 0.10);
+    cAttr.setZ(i, (v * v) * 0.12 * Math.sin(u * Math.PI) - Math.pow(u, 2.1) * 0.09);
   }
   chipGeo.computeVertexNormals();
   const chipMat = new THREE.ShaderMaterial({
@@ -1358,47 +1424,51 @@ async function buildAsciiRoseBouquetScene(data) {
       }
     `,
     fragmentShader: `
-      uniform sampler2D uPetalTex;
+      uniform vec3 uShadow;
       uniform vec3 uCore;
       uniform vec3 uMid;
       uniform vec3 uOuter;
+      uniform vec3 uRim;
       varying vec2 vUv;
       void main() {
         vec2 c = vUv - vec2(0.5);
-        float d = length(vec2(c.x * 1.15, c.y));
-        if (d > 0.48) discard;
-        float glyph = texture2D(uPetalTex, vec2(vUv.x * 1.6, vUv.y * 0.9)).a;
-        vec3 base = mix(uCore, uMid, smoothstep(0.15, 0.85, vUv.y));
-        vec3 col = mix(base * 0.38, mix(uMid, uOuter, vUv.y * 0.7), glyph);
-        float rim = smoothstep(0.32, 0.48, d);
-        gl_FragColor = vec4(col + uOuter * rim * 0.18, (0.35 + 0.65 * glyph) * smoothstep(0.49, 0.36, d));
+        float d = length(vec2(c.x * 1.16, c.y));
+        float edge = smoothstep(0.49, 0.34, d);
+        if (edge < 0.01) discard;
+        vec3 base = mix(uShadow, uCore, smoothstep(0.05, 0.52, vUv.y));
+        base = mix(base, uMid, smoothstep(0.45, 0.88, vUv.y));
+        float rim = smoothstep(0.28, 0.46, d);
+        vec3 col = base + mix(uOuter, uRim, 0.5) * rim * 0.38;
+        gl_FragColor = vec4(col, edge * 0.82);
       }
     `
   });
   for (let i = 0; i < 16; i++) {
     const pm = new THREE.Mesh(chipGeo, chipMat);
-    pm.position.set(-9.5 + Math.random() * 19, -9.5 + Math.random() * 19, -3.5 + Math.random() * 6.5);
-    pm.scale.setScalar(0.65 + Math.random() * 0.65);
+    const px = (i % 2 ? 1 : -1) * (2.8 + Math.random() * 4.2);
+    const py = -5.0 + Math.random() * 11.5;
+    const pz = -2.5 + Math.random() * 4.5;
+    pm.position.set(px, py, pz);
+    pm.scale.setScalar(0.65 + Math.random() * 0.45);
     pm.rotation.set(Math.random() * 2, Math.random() * 2, Math.random() * 3);
     scene.add(pm);
     fallingItems.push({
       mesh: pm,
       kind: 'petal',
-      fallSpeed: 0.45 + Math.random() * 0.55,
-      swayAmp: 0.65,
-      swayFreq: 0.75,
+      fallSpeed: 0.34 + Math.random() * 0.38,
+      swayAmp: 0.55,
+      swayFreq: 0.65,
       phase: i * 1.3,
       baseX: pm.position.x,
-      rotSpeed: 0.55 + Math.random() * 0.45
+      rotSpeed: 0.42 + Math.random() * 0.38
     });
   }
 
-  // Slightly tighter pitch during macro close-up so the hero rose heart faces the viewer cleanly
   camState.distance = 5.0;
   camState.targetDistance = 5.0;
-  camState.pitch = 0.04;
-  camState.targetPitch = 0.04;
-  camLookTarget.set(0, 2.55, 1.25);
+  camState.pitch = 0.05;
+  camState.targetPitch = 0.05;
+  camLookTarget.set(0, 2.22, 1.24);
 
   bouquetSystem = {
     uniforms,
@@ -2881,43 +2951,46 @@ function animateLoop() {
     const dt = Math.min(clock.getDelta(), 0.05);
     const elapsed = clock.elapsedTime;
 
-    // Gentle auto-drift when user is not actively dragging
+    // Gentle auto-drift when user is not actively dragging (frame-rate independent)
     if (!camState.dragging) {
       camState.idleTime += dt;
       if (camState.idleTime > 2.2) {
-        camState.targetYaw += Math.sin(elapsed * 0.35) * 0.0012;
+        camState.targetYaw += Math.sin(elapsed * 0.35) * 0.072 * dt;
       }
     }
-    camState.yaw += (camState.targetYaw - camState.yaw) * 0.08;
-    camState.pitch += (camState.targetPitch - camState.pitch) * 0.08;
-    camState.distance += (camState.targetDistance - camState.distance) * 0.08;
+    const camSmooth = 1.0 - Math.exp(-7.5 * dt);
+    camState.yaw += (camState.targetYaw - camState.yaw) * camSmooth;
+    camState.pitch += (camState.targetPitch - camState.pitch) * camSmooth;
+    camState.distance += (camState.targetDistance - camState.distance) * camSmooth;
 
     if (bouquetSystem) {
       if (bouquetSystem.started) {
-        bouquetSystem.elapsed += dt;
+        const bMult = animData?.speed === 'slow' ? 0.78 : animData?.speed === 'fast' ? 1.28 : 1.0;
+        bouquetSystem.elapsed += dt * bMult;
       }
       const bt = bouquetSystem.elapsed;
       bouquetSystem.uniforms.uTime.value = bt;
       for (const rc of bouquetSystem.roseCores) {
-        rc.mesh.visible = bt >= rc.unlockT - 0.1;
+        rc.mesh.visible = bt >= rc.unlockT - 0.12;
       }
 
-      // Luminous bloom glow flash pulse at ~10.4s-12.6s (matches 00:11 of video!)
-      const rise = Math.max(0, Math.min(1, (bt - 10.1) / 0.95));
-      const riseSmooth = rise * rise * (3 - 2 * rise);
-      const settle = Math.max(0, Math.min(1, (bt - 11.15) / 1.45));
-      const settleSmooth = settle * settle * (3 - 2 * settle);
-      const glowPulse = bt < 10.1 ? 0 : riseSmooth * (1 - settleSmooth * 0.88);
+      // Smooth velvety glow pulse around ~9.5s-12s
+      const rise = Math.max(0, Math.min(1, (bt - 9.2) / 1.05));
+      const riseSmooth = rise * rise * rise * (rise * (rise * 6 - 15) + 10);
+      const settle = Math.max(0, Math.min(1, (bt - 10.4) / 1.6));
+      const settleSmooth = settle * settle * settle * (settle * (settle * 6 - 15) + 10);
+      const glowPulse = bt < 9.2 ? 0 : riseSmooth * (1 - settleSmooth * 0.85);
       bouquetSystem.uniforms.uGlow.value = glowPulse;
-      bouquetSystem.bouquetGlowMat.opacity = 0.20 + glowPulse * 0.60;
-      bouquetSystem.bowGlowMat.opacity = 0.16 + glowPulse * 0.68;
+      bouquetSystem.bouquetGlowMat.opacity = 0.20 + glowPulse * 0.48;
+      bouquetSystem.bowGlowMat.opacity = 0.10 + glowPulse * 0.42;
 
-      // Smooth macro pullback over first 2.4s after clicking START EXPERIENCE
+      // Smooth quintic macro pullback over first 2.2s after clicking START EXPERIENCE
       if (bouquetSystem.started && !bouquetSystem.pullbackDone) {
-        const u = Math.min(1, bt / 2.4);
-        const pull = u * u * (3 - 2 * u);
-        camState.targetDistance = 5.0 * (1 - pull) + initialDist * pull;
-        camLookTarget.set(0, 2.55 * (1 - pull) - 0.35 * pull, 1.25 * (1 - pull));
+        const u = Math.min(1, bt / 2.2);
+        const pull = u * u * u * (u * (u * 6 - 15) + 10);
+        const endDist = window.innerWidth < 640 ? 17.5 : 14.2;
+        camState.targetDistance = 5.0 * (1 - pull) + endDist * pull;
+        camLookTarget.set(0, 2.22 * (1 - pull) + 0.05 * pull, 1.24 * (1 - pull));
         if (u >= 1) bouquetSystem.pullbackDone = true;
       }
 
@@ -3301,16 +3374,16 @@ function startExperience() {
 }
 
 function zoomCamera(delta) {
-  camState.targetDistance = Math.max(7, Math.min(34, camState.targetDistance + delta));
+  camState.targetDistance = Math.max(4.5, Math.min(34, camState.targetDistance + delta));
 }
 
 function resetCamera() {
   camState.targetYaw = 0;
-  camState.targetPitch = 0.08;
-  camState.targetDistance = initialDist;
+  camState.targetPitch = bouquetSystem ? 0.05 : 0.08;
+  camState.targetDistance = bouquetSystem ? (window.innerWidth < 640 ? 17.5 : 14.2) : initialDist;
   if (bouquetSystem) {
     bouquetSystem.pullbackDone = true;
-    camLookTarget.set(0, -0.35, 0);
+    camLookTarget.set(0, 0.05, 0);
   } else {
     camLookTarget.set(0, 0, 0);
   }
