@@ -254,6 +254,40 @@ html, body {
   border-color: #f472b6;
 }
 
+.bouquet-caption-top,
+.bouquet-caption-bottom {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 92%;
+  max-width: 680px;
+  text-align: center;
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-size: clamp(14px, 3.6vw, 22px);
+  letter-spacing: 0.6px;
+  pointer-events: none;
+  z-index: 9;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+.bouquet-caption-top {
+  top: 62px;
+  color: #fce7f3;
+  text-shadow: 0 0 14px rgba(244, 114, 182, 0.45);
+}
+
+.bouquet-caption-bottom {
+  bottom: 72px;
+  color: #fce7f3;
+  text-shadow: 0 0 14px rgba(244, 114, 182, 0.45);
+}
+
+.bouquet-caption-top.visible,
+.bouquet-caption-bottom.visible {
+  opacity: 1;
+}
+
 .brand-watermark {
   position: fixed;
   bottom: 24px;
